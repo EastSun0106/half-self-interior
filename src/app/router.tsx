@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 import { AccessGuard } from '@/app/AccessGuard';
 import { AppShell, type RouteHandle } from '@/app/AppShell';
+import { RouteError } from '@/app/RouteError';
 import { JoinPage } from '@/features/access/JoinPage';
 import { StartPage } from '@/features/access/StartPage';
 import { MainPage } from '@/features/main/MainPage';
@@ -17,6 +18,7 @@ const UiPage = import.meta.env.DEV ? lazy(() => import('@/dev/UiPage')) : null;
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
+    errorElement: <RouteError />,
     children: [
       { path: '/start', element: <StartPage /> },
       { path: '/new', element: <NewProjectPage />, handle: { wide: true } satisfies RouteHandle },
@@ -26,8 +28,16 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <MainPage />, handle: { wide: true } satisfies RouteHandle },
           { path: '/process/:processId', element: <ProcessDetailPage /> },
-          { path: '/process/:processId/quotes/new', element: <QuoteFormPage mode="new" /> },
-          { path: '/process/:processId/quotes/:quoteId', element: <QuoteFormPage mode="edit" /> },
+          {
+            path: '/process/:processId/quotes/new',
+            element: <QuoteFormPage />,
+            handle: { wide: true } satisfies RouteHandle,
+          },
+          {
+            path: '/process/:processId/quotes/:quoteId',
+            element: <QuoteFormPage />,
+            handle: { wide: true } satisfies RouteHandle,
+          },
           { path: '/settings', element: <SettingsPage /> },
         ],
       },

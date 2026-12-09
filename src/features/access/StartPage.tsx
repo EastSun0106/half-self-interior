@@ -144,12 +144,15 @@ export function StartPage() {
         <Link
           to="/new"
           className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="새 견적서 만들기"
+          aria-labelledby="new-project-title"
+          aria-describedby="new-project-desc"
         >
           <Card className="flex h-full items-center gap-3 hover:bg-accent/50">
             <span className="min-w-0 flex-1">
-              <span className="block text-[17px] font-semibold">새 견적서 만들기</span>
-              <span className="mt-1 block text-[14px] text-muted-foreground">
+              <span id="new-project-title" className="block text-[17px] font-semibold">
+                새 견적서 만들기
+              </span>
+              <span id="new-project-desc" className="mt-1 block text-[14px] text-muted-foreground">
                 기본 정보만 넣으면 표준 공정표를 만들어 드려요
               </span>
             </span>

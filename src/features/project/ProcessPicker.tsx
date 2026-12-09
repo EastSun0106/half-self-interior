@@ -119,12 +119,15 @@ export function ProcessPicker({
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          aria-label={`공정 선택 열기, ${selectedKeys.length + customProcesses.length}개 선택됨`}
           className={cn(
             'flex w-full flex-wrap gap-2 rounded-xl border border-dashed border-input p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
             error && 'border-destructive',
           )}
         >
+          {/* 접근성 이름 = 안내 + 보이는 칩 글자(보이는 글자가 이름에 포함되도록) */}
+          <span className="sr-only">
+            공정 선택 열기, {selectedKeys.length + customProcesses.length}개 선택됨:
+          </span>
           {chips}
         </button>
       )}
