@@ -1,7 +1,7 @@
 // Cloudflare Workers 정적 배포 설정: 빌드 결과(dist)를 그대로 올리고,
 // 없는 경로는 index.html로 돌려 SPA 라우팅(/process/..., /join/코드 새로고침)이 동작하게 한다
 {
-  "name": "half-self-interior-deploy",
+  "name": "half-self-interior",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",

@@ -29,7 +29,7 @@ npm run dev
 
 ## 배포
 
-SPA라서 모든 경로를 `index.html`로 돌려보내야 해요. 저장소에 이미 설정이 있어요: Vercel은 `vercel.json`, Cloudflare Workers는 `wrangler.jsonc`(Pages라면 `public/_redirects`).
+SPA라서 모든 경로를 `index.html`로 돌려보내야 해요. 저장소에 이미 설정이 있어요: Vercel은 `vercel.json`, Cloudflare Workers는 `wrangler.jsonc`(`_redirects`의 SPA 규칙은 Workers에서 무한 루프 오류가 나서 쓰지 않아요).
 
 ### Vercel (Hobby, 무료 · 비상업·개인 용도)
 
@@ -45,7 +45,7 @@ SPA라서 모든 경로를 `index.html`로 돌려보내야 해요. 저장소에 
 1. dash.cloudflare.com → Workers & Pages → **Create application → Import a repository(Git)** → 저장소 선택
 2. Build command `npm run build`, Deploy command `npx wrangler deploy`, Production branch `main`
 3. **Build variables**에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NODE_VERSION=22` 등록(Vite는 빌드 때 값을 넣으므로 런타임 변수가 아니라 빌드 변수여야 해요)
-4. 배포 → `https://half-self-interior-deploy.<계정>.workers.dev`
+4. 배포 → `https://half-self-interior.<계정>.workers.dev`
 
 ### 배포 후 확인
 
