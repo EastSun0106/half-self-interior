@@ -164,4 +164,16 @@ describe('P6 견적 등록·수정 (M5)', () => {
     );
     await waitFor(() => expect(router.state.location.pathname).toBe('/process/proc-wallpaper'));
   });
+
+  it('이탈 확인: 뒤로가기(POP)로 뜬 확인 창에서 [나가기]를 누르면 실제로 나간다', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/process/proc-wallpaper', { project: vectorProject() });
+    await screen.findByRole('heading', { name: '도배', level: 1 });
+    await router.navigate(NEW, { state: { fromDetail: true } });
+    await user.type(await screen.findByLabelText(/업체명/), '바');
+    void router.navigate(-1);
+    const dialog = await screen.findByRole('alertdialog', { name: /저장하지 않은/ });
+    await user.click(within(dialog).getByRole('button', { name: '나가기' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/process/proc-wallpaper'));
+  });
 });

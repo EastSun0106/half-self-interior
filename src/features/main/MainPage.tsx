@@ -20,7 +20,7 @@ import {
 import { useAccess } from '@/features/access/accessContext';
 import { ShareSheet } from '@/features/access/ShareSheet';
 import { ProcessCard } from '@/features/main/ProcessCard';
-import { buildProcessViews, summarize } from '@/features/main/summary';
+import { buildProcessViews, sortByAmountDesc, summarize } from '@/features/main/summary';
 import { SummaryCard } from '@/features/main/SummaryCard';
 import { SyncStatus } from '@/features/main/SyncStatus';
 import { TimelineCard } from '@/features/main/TimelineCard';
@@ -62,6 +62,8 @@ export function MainPage() {
   const project = query.data;
   const views = useMemo(() => (project ? buildProcessViews(project) : []), [project]);
   const summary = useMemo(() => (project ? summarize(views, project) : null), [views, project]);
+  // 공정 카드는 금액 높은 순, 공정표는 일정순
+  const cardViews = useMemo(() => sortByAmountDesc(views), [views]);
 
   // 간트 막대를 누르면 해당 공정 카드로 스크롤하고 1초간 강조
   useEffect(() => {
@@ -147,7 +149,7 @@ export function MainPage() {
           </div>
 
           <section aria-label="공정 목록" className="mt-3 space-y-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
-            {views.map((view) => (
+            {cardViews.map((view) => (
               <ProcessCard key={view.process.id} view={view} highlighted={highlighted === view.process.id} />
             ))}
           </section>

@@ -106,6 +106,8 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pending, setPending] = useState<QuoteFormValues | null>(null);
   const saved = useRef(false);
+  // 이탈 확인 창에서 [나가기]를 눌렀는지
+  const leaving = useRef(false);
 
   const save = useMutation({
     mutationFn: (values: QuoteFormValues) =>
@@ -207,9 +209,12 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
         </Field>
       </div>
       <div>
+        {/* 날짜 칸이 칸 너비를 넘지 않도록 min-w-0(위 시공자명·연락처와 같은 간격 유지) */}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="착공일">{(c) => <Input {...c} {...register('startDate')} type="date" />}</Field>
-          <Field label="완공일" error={errors.endDate?.message}>
+          <Field label="착공일" className="min-w-0">
+            {(c) => <Input {...c} {...register('startDate')} type="date" />}
+          </Field>
+          <Field label="완공일" className="min-w-0" error={errors.endDate?.message}>
             {(c) => <Input {...c} {...register('endDate')} type="date" />}
           </Field>
         </div>
@@ -292,12 +297,18 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
 
       <ConfirmDialog
         open={blocker.state === 'blocked'}
-        onOpenChange={(open) => !open && blocker.state === 'blocked' && blocker.reset()}
+        // [나가기]를 누르면 onConfirm(proceed) 직후 닫힘 이벤트가 이어서 온다.
+        // 이때 reset()을 부르면 방금 진행한 이동이 취소되므로, 나가는 중에는 reset하지 않는다
+        onOpenChange={(open) => !open && !leaving.current && blocker.state === 'blocked' && blocker.reset()}
         title="저장하지 않은 변경 사항이 있어요. 나갈까요?"
         confirmLabel="나가기"
         cancelLabel="계속 작성"
         destructive
-        onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
+        onConfirm={() => {
+          if (blocker.state !== 'blocked') return;
+          leaving.current = true;
+          blocker.proceed();
+        }}
       />
       <ConfirmDialog
         open={overwriteOpen}

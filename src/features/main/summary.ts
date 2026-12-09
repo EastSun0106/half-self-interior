@@ -63,6 +63,15 @@ export function buildProcessViews(project: ProjectDetail): ProcessView[] {
     );
 }
 
+/**
+ * 공정 카드 목록 정렬: 선택 견적 최종 금액이 높은 순(desc).
+ * 선택 견적이 없는 공정은 맨 뒤, 금액이 같으면 기존 순서(일정순)를 유지한다.
+ * 공정표(간트)는 일정순을 그대로 쓴다.
+ */
+export function sortByAmountDesc(views: ProcessView[]): ProcessView[] {
+  return [...views].sort((a, b) => (b.amounts?.total ?? -1) - (a.amounts?.total ?? -1));
+}
+
 export function summarize(
   views: ProcessView[],
   project: Pick<ProjectDetail, 'budget' | 'move_in_date'>,

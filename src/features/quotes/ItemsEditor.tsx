@@ -172,7 +172,10 @@ export function ItemsEditor({ processKey, processName }: ItemsEditorProps) {
                       placeholder="0"
                       aria-label={`${label} 금액`}
                       aria-invalid={err?.amount ? true : undefined}
-                      className={cn(inputClass, 'item-amount money w-full px-2 text-right')}
+                      className={cn(
+                        inputClass, // 왼쪽 항목 셀렉트(.select, h-11)와 높이를 맞춘다
+                        'item-amount money h-11 w-full px-2 text-right',
+                      )}
                     />
                   )}
                 />

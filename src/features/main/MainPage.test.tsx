@@ -83,13 +83,14 @@ describe('P4 메인 (M4)', () => {
     ).toBeInTheDocument();
   });
 
-  it('카드 정렬: 표시 일정 시작일 순', async () => {
+  it('카드 정렬: 선택 견적 금액 높은 순, 미선정은 뒤에 일정순', async () => {
     renderApp('/', { project: vectorProject() });
     const list = await screen.findByRole('region', { name: '공정 목록' });
     const names = within(list)
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
-    expect(names).toEqual(['철거', '설비', '도배', '입주청소']);
+    // 도배 3,300,000 > 철거 1,800,000 > 미선정(설비·입주청소)은 일정순
+    expect(names).toEqual(['도배', '철거', '설비', '입주청소']);
   });
 
   it('카드를 누르면 공정 상세로, [견적 등록]은 바로 견적 등록으로', async () => {
