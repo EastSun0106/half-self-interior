@@ -22,9 +22,9 @@ describe('라우터 골격', () => {
 
   it('공유코드가 있으면 보호된 화면에 들어간다(새로고침 후 유지)', async () => {
     window.localStorage.setItem(ACTIVE_CODE_KEY, 'ABCD2345');
-    const { router } = renderApp('/process/p1/quotes/new');
-    expect(await screen.findByRole('heading', { name: '견적 등록' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/process/p1/quotes/new');
+    const { router } = renderApp('/process/proc-wallpaper/quotes/new', { project: vectorProject() });
+    expect(await screen.findByRole('heading', { name: '도배 견적 등록' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/process/proc-wallpaper/quotes/new');
   });
 
   it('없는 주소는 메인으로 보낸다', async () => {

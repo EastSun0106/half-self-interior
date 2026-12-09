@@ -14,6 +14,8 @@ export type FakeBackend = {
   rpc?: FakeRpc;
   /** projects 조회 결과: 견적서 | 'invalid'(0건) | 'error'(통신 실패) */
   project?: ProjectDetail | 'invalid' | 'error' | (() => ProjectDetail | 'invalid' | 'error');
+  /** quotes.select(updated_at).maybeSingle() 결과(동시 수정 감지). 기본: 픽스처 값 그대로 */
+  quoteUpdatedAt?: string | null;
   /** from(table).update/delete 등 쓰기 호출 기록 */
   writes?: (...args: unknown[]) => void;
 };
@@ -36,6 +38,14 @@ function fakeQuery(backend: FakeBackend, table: string) {
     };
   for (const op of ['select', 'eq', 'update', 'delete', 'insert', 'order', 'limit']) chain[op] = record(op);
   chain.single = () => Promise.resolve(resolveProject());
+  chain.maybeSingle = () =>
+    Promise.resolve({
+      data:
+        backend.quoteUpdatedAt === null
+          ? null
+          : { updated_at: backend.quoteUpdatedAt ?? '2026-12-09T00:00:00.000Z' },
+      error: null,
+    });
   chain.then = (onFulfilled: (v: unknown) => unknown) =>
     Promise.resolve({ data: null, error: null }).then(onFulfilled);
   return chain;
