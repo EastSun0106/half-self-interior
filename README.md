@@ -29,7 +29,7 @@ npm run dev
 
 ## 배포
 
-SPA라서 모든 경로를 `index.html`로 돌려보내야 해요. 저장소에 이미 설정이 있어요: Vercel은 `vercel.json`, Cloudflare Pages는 `public/_redirects`.
+SPA라서 모든 경로를 `index.html`로 돌려보내야 해요. 저장소에 이미 설정이 있어요: Vercel은 `vercel.json`, Cloudflare Workers는 `wrangler.jsonc`(Pages라면 `public/_redirects`).
 
 ### Vercel (Hobby, 무료 · 비상업·개인 용도)
 
@@ -38,12 +38,14 @@ SPA라서 모든 경로를 `index.html`로 돌려보내야 해요. 저장소에 
 3. **Environment Variables**에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` 2개 등록
 4. **Deploy** → 발급된 URL 접속
 
-### Cloudflare Pages (무료 · 상업적 이용 가능)
+### Cloudflare Workers (무료 · 상업적 이용 가능)
 
-1. dash.cloudflare.com → Workers & Pages → **Create → Pages → Connect to Git**
-2. Build command `npm run build`, Build output `dist`
-3. 환경 변수 2개 등록(위와 같음), 필요하면 `NODE_VERSION=22`
-4. **Save and Deploy**
+저장소의 `wrangler.jsonc`가 `dist`를 정적 파일로 올리고, 없는 경로는 `index.html`로 돌려줘요(SPA).
+
+1. dash.cloudflare.com → Workers & Pages → **Create application → Import a repository(Git)** → 저장소 선택
+2. Build command `npm run build`, Deploy command `npx wrangler deploy`, Production branch `main`
+3. **Build variables**에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NODE_VERSION=22` 등록(Vite는 빌드 때 값을 넣으므로 런타임 변수가 아니라 빌드 변수여야 해요)
+4. 배포 → `https://half-self-interior-deploy.<계정>.workers.dev`
 
 ### 배포 후 확인
 
