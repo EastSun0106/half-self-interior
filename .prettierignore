@@ -1,0 +1,6 @@
+dist
+node_modules
+docs
+package-lock.json
+# 명세 6.4 원본 그대로 유지
+src/styles/globals.css

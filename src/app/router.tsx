@@ -1,0 +1,51 @@
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+
+import { AccessGuard } from '@/app/AccessGuard';
+import { AppShell } from '@/app/AppShell';
+import { JoinPage } from '@/features/access/JoinPage';
+import { StartPage } from '@/features/access/StartPage';
+import { MainPage } from '@/features/main/MainPage';
+import { NewProjectPage } from '@/features/project/NewProjectPage';
+import { SettingsPage } from '@/features/project/SettingsPage';
+import { ProcessDetailPage } from '@/features/quotes/ProcessDetailPage';
+import { QuoteFormPage } from '@/features/quotes/QuoteFormPage';
+
+// 컴포넌트 스토리 페이지: 개발 모드에서만 번들에 포함된다
+const UiPage = import.meta.env.DEV ? lazy(() => import('@/dev/UiPage')) : null;
+
+export const routes: RouteObject[] = [
+  {
+    element: <AppShell />,
+    children: [
+      { path: '/start', element: <StartPage /> },
+      { path: '/new', element: <NewProjectPage /> },
+      { path: '/join/:code', element: <JoinPage /> },
+      {
+        element: <AccessGuard />,
+        children: [
+          { path: '/', element: <MainPage /> },
+          { path: '/process/:processId', element: <ProcessDetailPage /> },
+          { path: '/process/:processId/quotes/new', element: <QuoteFormPage mode="new" /> },
+          { path: '/process/:processId/quotes/:quoteId', element: <QuoteFormPage mode="edit" /> },
+          { path: '/settings', element: <SettingsPage /> },
+        ],
+      },
+      ...(UiPage
+        ? [
+            {
+              path: '/__ui',
+              element: (
+                <Suspense fallback={null}>
+                  <UiPage />
+                </Suspense>
+              ),
+            },
+          ]
+        : []),
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+];
+
+export const router = createBrowserRouter(routes);
