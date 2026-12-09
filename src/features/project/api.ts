@@ -3,6 +3,7 @@ import type { ProjectClient } from '@/features/access/supabase';
 import type { ProjectFormOutput } from '@/features/project/schemas';
 import type { ScheduledProcess } from '@/features/timeline/schedule';
 import { parseAmount } from '@/lib/format';
+import type { ProjectProcessRow, ProjectRow, QuoteItemRow, QuoteRow } from '@/types/database';
 
 /** create_project 의 p_project */
 export function toProjectPayload(v: ProjectFormOutput) {
@@ -49,4 +50,36 @@ export async function createProject(
   const row = data?.[0];
   if (!row) throw new Error('create_project 결과가 비어 있어요');
   return { projectId: row.project_id, shareCode: row.share_code };
+}
+
+// ---------------------------------------------------------------------
+// 견적서 전체 조회(12장): 데이터가 작으므로 한 번에 가져온다
+// ---------------------------------------------------------------------
+
+export type QuoteDetail = QuoteRow & { quote_items: QuoteItemRow[] };
+export type ProcessDetail = ProjectProcessRow & { quotes: QuoteDetail[] };
+export type ProjectDetail = ProjectRow & { project_processes: ProcessDetail[] };
+
+/** 공유코드가 무효(견적서 0건, PGRST116) */
+export class InvalidCodeError extends Error {
+  constructor() {
+    super('공유코드가 더 이상 유효하지 않아요');
+    this.name = 'InvalidCodeError';
+  }
+}
+
+export const PROJECT_SELECT = '*, project_processes(*, quotes!quotes_process_fk(*, quote_items(*)))';
+
+export async function fetchProject(client: ProjectClient): Promise<ProjectDetail> {
+  const { data, error } = await client.from('projects').select(PROJECT_SELECT).single();
+  if (error) {
+    if (error.code === 'PGRST116') throw new InvalidCodeError();
+    throw new Error(error.message);
+  }
+  const project = data as unknown as ProjectDetail;
+  // 항목 순서를 고정해 둔다(화면·비교에서 같은 순서)
+  for (const p of project.project_processes) {
+    for (const q of p.quotes) q.quote_items.sort((a, b) => a.sort_order - b.sort_order);
+  }
+  return project;
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ACTIVE_CODE_KEY, getRecent } from '@/features/access/storage';
+import { vectorProject } from '@/test/fixtures';
 import { renderApp } from '@/test/renderApp';
 
 const created = () =>
@@ -87,7 +88,7 @@ describe('P3 /new (M3)', () => {
   it('생성: create_project에 일정 스냅샷 전달 → 공유코드 모달 → 시작하기로 메인', async () => {
     const user = userEvent.setup();
     const rpc = created();
-    const { router } = renderApp('/new', rpc);
+    const { router } = renderApp('/new', { rpc, project: vectorProject() });
     await screen.findByLabelText('아파트명');
     await fillRequired(user);
     await user.click(screen.getAllByRole('button', { name: '견적서 만들기' })[0]);

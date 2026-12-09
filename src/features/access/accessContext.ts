@@ -9,8 +9,10 @@ export type AccessContextValue = {
   client: ProjectClient;
   /** 코드 저장 + 최근 목록 갱신 */
   setCode: (code: string) => void;
-  /** 이 기기에서 코드만 지운다(견적서 데이터는 그대로) */
-  clearCode: () => void;
+  /** 이 기기에서 코드만 지운다(견적서 데이터는 그대로). invalidated: 코드가 무효라 지운 경우 */
+  clearCode: (reason?: 'invalidated') => void;
+  /** 마지막으로 코드를 지운 이유(AccessGuard가 /start 안내에 쓴다) */
+  clearedReason: 'invalidated' | null;
 };
 
 export const AccessContext = createContext<AccessContextValue | null>(null);

@@ -8,6 +8,7 @@ import {
   type CatalogKey,
   type FinishOrder,
 } from '@/features/timeline/catalog';
+import { createWorkCalendar } from '@/features/timeline/workCalendar';
 import { addDays, parseDate, toDateString, type DateString } from '@/lib/dates';
 
 export type CustomProcessInput = {
@@ -153,15 +154,7 @@ export function computeSchedule(input: ScheduleInput): ScheduledProcess[] {
   }
 
   // 4) 날짜 계산
-  const offWeekdays = new Set(input.nonWorkingWeekdays);
-  const holidays = new Set(input.holidays);
-  const isWorkingDay = (d: Date) => !offWeekdays.has(d.getDay()) && !holidays.has(toDateString(d));
-  const firstWorkingDayFrom = (d: Date) => {
-    let cur = d;
-    // 작업 가능한 요일이 최소 하루는 있으므로(검증 규칙) 반드시 끝난다. 안전장치로 3년 제한
-    for (let i = 0; i < 366 * 3 && !isWorkingDay(cur); i += 1) cur = addDays(cur, 1);
-    return cur;
-  };
+  const calendar = createWorkCalendar(input.nonWorkingWeekdays, input.holidays);
 
   const ends = new Map<string, Date>();
   return order.map((node, sortOrder) => {
@@ -172,11 +165,8 @@ export function computeSchedule(input: ScheduleInput): ScheduledProcess[] {
       const after = addDays(predEnd, 1 + lag); // 대기일(양생)은 달력일
       if (after > candidate) candidate = after;
     }
-    const startDay = firstWorkingDayFrom(candidate);
-    let endDay = startDay;
-    for (let worked = 1; worked < node.durationDays; worked += 1) {
-      endDay = firstWorkingDayFrom(addDays(endDay, 1));
-    }
+    const startDay = calendar.firstWorkingDayFrom(candidate);
+    const endDay = calendar.endAfter(startDay, node.durationDays);
     ends.set(node.key, endDay);
 
     return {

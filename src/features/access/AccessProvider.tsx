@@ -16,6 +16,7 @@ type AccessProviderProps = {
 export function AccessProvider({ children, clientFactory = createProjectClient }: AccessProviderProps) {
   const queryClient = useQueryClient();
   const [code, setCodeState] = useState<string | null>(() => getActiveCode());
+  const [clearedReason, setClearedReason] = useState<'invalidated' | null>(null);
 
   const client = useMemo(() => clientFactory(code), [clientFactory, code]);
 
@@ -25,20 +26,25 @@ export function AccessProvider({ children, clientFactory = createProjectClient }
       setActiveCode(normalized);
       touchRecent(normalized);
       queryClient.clear();
+      setClearedReason(null);
       setCodeState(normalized);
     },
     [queryClient],
   );
 
-  const clearCode = useCallback(() => {
-    clearActiveCode();
-    queryClient.clear();
-    setCodeState(null);
-  }, [queryClient]);
+  const clearCode = useCallback(
+    (reason?: 'invalidated') => {
+      clearActiveCode();
+      queryClient.clear();
+      setClearedReason(reason ?? null);
+      setCodeState(null);
+    },
+    [queryClient],
+  );
 
   const value = useMemo<AccessContextValue>(
-    () => ({ code, client, setCode, clearCode }),
-    [code, client, setCode, clearCode],
+    () => ({ code, client, setCode, clearCode, clearedReason }),
+    [code, client, setCode, clearCode, clearedReason],
   );
 
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;

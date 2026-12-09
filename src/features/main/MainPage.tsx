@@ -1,6 +1,185 @@
-import { PagePlaceholder } from '@/components/app/PagePlaceholder';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MoreVertical, RefreshCw } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
-// P4 메인 / — M4에서 구현
+import { AppBar } from '@/components/app/AppBar';
+import { BottomBar, BottomBarSpacer } from '@/components/app/BottomBar';
+import { CardSkeleton } from '@/components/app/CardSkeleton';
+import { ConfirmDialog } from '@/components/app/ConfirmDialog';
+import { EmptyState } from '@/components/app/EmptyState';
+import { Money } from '@/components/app/Money';
+import { OfflineBanner } from '@/components/app/OfflineBanner';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useAccess } from '@/features/access/accessContext';
+import { ShareSheet } from '@/features/access/ShareSheet';
+import { ProcessCard } from '@/features/main/ProcessCard';
+import { buildProcessViews, summarize } from '@/features/main/summary';
+import { SummaryCard } from '@/features/main/SummaryCard';
+import { SyncStatus } from '@/features/main/SyncStatus';
+import { TimelineCard } from '@/features/main/TimelineCard';
+import type { ProjectDetail } from '@/features/project/api';
+import { useProject } from '@/features/project/useProject';
+
+/** AppBar 제목: "아파트명 · 평형(타입)", 아파트명이 없으면 "우리집 견적서" */
+function titleOf(p: ProjectDetail) {
+  if (!p.apartment_name) return '우리집 견적서';
+  return `${p.apartment_name} · ${p.area_pyeong}평${p.unit_type ? `(${p.unit_type})` : ''}`;
+}
+
+/** 요약 카드가 화면에 보이는지(보이면 하단 합계 바를 숨긴다) */
+function useInView<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      rootMargin: '-56px 0px 0px 0px', // AppBar 높이만큼 제외
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
+  return [ref, inView] as const;
+}
+
+/** P4 메인 / (5.4): 요약·공정표·공정 카드·하단 합계 */
 export function MainPage() {
-  return <PagePlaceholder title="우리집 견적서" back={false} />;
+  const navigate = useNavigate();
+  const { code, clearCode } = useAccess();
+  const query = useProject();
+  const [shareOpen, setShareOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [summaryRef, summaryInView] = useInView<HTMLDivElement>();
+
+  const project = query.data;
+  const views = useMemo(() => (project ? buildProcessViews(project) : []), [project]);
+  const summary = useMemo(() => (project ? summarize(views, project) : null), [views, project]);
+
+  // 간트 막대를 누르면 해당 공정 카드로 스크롤하고 1초간 강조
+  useEffect(() => {
+    if (!highlighted) return;
+    const timer = window.setTimeout(() => setHighlighted(null), 1000);
+    return () => window.clearTimeout(timer);
+  }, [highlighted]);
+  const focusProcess = (id: string) => {
+    document.getElementById(`process-card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlighted(id);
+  };
+
+  const leave = () => {
+    clearCode();
+    navigate('/start', { replace: true });
+  };
+
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="icon" aria-label="더보기">
+          <MoreVertical className="size-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuItem onSelect={() => navigate('/settings', { state: { open: 'info' } })}>
+          견적서 정보 수정
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/settings', { state: { open: 'processes' } })}>
+          공정 편집
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setShareOpen(true)}>공유</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/start')}>다른 견적서로 전환</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={() => setLeaveOpen(true)}>
+          이 기기에서 나가기
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const unselected = summary ? summary.processCount - summary.selectedCount : 0;
+
+  return (
+    <>
+      <AppBar title={project ? titleOf(project) : '우리집 견적서'} back={false} actions={menu} />
+      <OfflineBanner />
+
+      {!project ? (
+        <main className="space-y-3 px-4 pt-3 pb-6">
+          {query.isError ? (
+            <EmptyState
+              icon={RefreshCw}
+              message="견적서를 불러오지 못했어요"
+              action={
+                <Button variant="outline" onClick={() => void query.refetch()}>
+                  다시 시도
+                </Button>
+              }
+            />
+          ) : (
+            <CardSkeleton count={4} />
+          )}
+        </main>
+      ) : (
+        <main className="px-4 pt-3 pb-6 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6">
+          <div className="space-y-3 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:self-start">
+            <SyncStatus
+              code={code!}
+              updatedAt={query.dataUpdatedAt}
+              failed={query.isError}
+              fetching={query.isFetching}
+              onShare={() => setShareOpen(true)}
+              onRetry={() => void query.refetch()}
+            />
+            <SummaryCard ref={summaryRef} summary={summary!} />
+            <TimelineCard
+              views={views}
+              nonWorkingWeekdays={project.non_working_weekdays}
+              holidays={project.holidays}
+              onBarClick={focusProcess}
+            />
+          </div>
+
+          <section aria-label="공정 목록" className="mt-3 space-y-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
+            {views.map((view) => (
+              <ProcessCard key={view.process.id} view={view} highlighted={highlighted === view.process.id} />
+            ))}
+          </section>
+
+          <BottomBarSpacer className="h-24" />
+        </main>
+      )}
+
+      {summary && !summaryInView && (
+        <BottomBar>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] text-muted-foreground">선택 공정 합계 · 미선정 {unselected}개</p>
+              <Money value={summary.total} className="text-[18px] font-bold" />
+            </div>
+            <Button variant="outline" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+              요약 보기
+            </Button>
+          </div>
+        </BottomBar>
+      )}
+
+      {code && <ShareSheet open={shareOpen} onOpenChange={setShareOpen} code={code} />}
+      <ConfirmDialog
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        title="이 기기에서 나갈까요?"
+        description="이 기기에 저장된 코드만 지워져요. 견적서 데이터는 그대로 남아요."
+        confirmLabel="나가기"
+        destructive
+        onConfirm={leave}
+      />
+    </>
+  );
 }

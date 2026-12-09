@@ -3,6 +3,7 @@ import { Copy, Share2, TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { copyText, shareOrCopy } from '@/lib/clipboard';
 import { formatCode, shareLinkFor } from '@/lib/shareCode';
 import { notify } from '@/lib/toast';
 
@@ -11,15 +12,6 @@ type ShareCodeModalProps = {
   code: string;
   onStart: () => void;
 };
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** P3-M 공유코드 발급 모달(5.3.3): 바깥 탭·ESC로 닫히지 않고 [시작하기]로만 닫는다 */
 export function ShareCodeModal({ open, code, onStart }: ShareCodeModalProps) {
@@ -37,17 +29,13 @@ export function ShareCodeModal({ open, code, onStart }: ShareCodeModalProps) {
   };
 
   const onShareLink = async () => {
-    const url = shareLinkFor(code);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: '우리집 견적서', text: `공유코드 ${formatCode(code)}`, url });
-        return;
-      } catch {
-        // 사용자가 공유 창을 닫은 경우 등: 복사로 대신한다
-      }
-    }
-    if (await copyText(url)) setCopied('link');
-    else notify('복사하지 못했어요');
+    const result = await shareOrCopy({
+      title: '우리집 견적서',
+      text: `공유코드 ${formatCode(code)}`,
+      url: shareLinkFor(code),
+    });
+    if (result === 'copied') setCopied('link');
+    else if (result === 'failed') notify('복사하지 못했어요');
   };
 
   return (

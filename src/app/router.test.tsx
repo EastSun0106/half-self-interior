@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ACTIVE_CODE_KEY } from '@/features/access/storage';
+import { vectorProject } from '@/test/fixtures';
 import { renderApp } from '@/test/renderApp';
 
 describe('라우터 골격', () => {
@@ -28,8 +29,8 @@ describe('라우터 골격', () => {
 
   it('없는 주소는 메인으로 보낸다', async () => {
     window.localStorage.setItem(ACTIVE_CODE_KEY, 'ABCD2345');
-    const { router } = renderApp('/nowhere');
-    await screen.findByText('준비 중인 화면이에요');
+    const { router } = renderApp('/nowhere', { project: vectorProject() });
+    await screen.findByRole('region', { name: '공정 목록' });
     expect(router.state.location.pathname).toBe('/');
   });
 });

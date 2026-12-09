@@ -73,3 +73,11 @@ export function formatPhone(input: string): string {
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/\D/g, '')}`;
 }
+
+/** 상대 시간: "12초 전", "3분 전", "2시간 전" */
+export function relativeTime(from: number, now: number): string {
+  const sec = Math.max(0, Math.floor((now - from) / 1000));
+  if (sec < 60) return `${sec}초 전`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}분 전`;
+  return `${Math.floor(sec / 3600)}시간 전`;
+}
