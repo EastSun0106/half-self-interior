@@ -9,6 +9,8 @@ type ChipProps = Omit<ComponentProps<'button'>, 'onClick'> & {
   /** ✕ 버튼(직접 입력 공정·날짜 칩 삭제) */
   onRemove?: () => void;
   removeLabel?: string;
+  /** 누를 수 없는 표시용 칩(다른 버튼 안에 넣을 때) */
+  decorative?: boolean;
 };
 
 // 칩: h-9 pill. 선택 시 primary 테두리 + accent 배경 + 굵게, aria-pressed (5.0)
@@ -17,6 +19,7 @@ export function Chip({
   onClick,
   onRemove,
   removeLabel,
+  decorative = false,
   className,
   children,
   ...props
@@ -25,6 +28,10 @@ export function Chip({
     'inline-flex h-9 items-center rounded-full border border-input bg-card text-[14px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
     pressed && 'border-primary bg-accent font-semibold text-accent-foreground',
   );
+
+  if (decorative) {
+    return <span className={cn(base, 'px-3', className)}>{children}</span>;
+  }
 
   if (onRemove) {
     return (

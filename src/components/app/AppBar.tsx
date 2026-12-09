@@ -15,7 +15,11 @@ type AppBarProps = {
 // 상단 바: 높이 56px, 가운데 제목 17px/600, 좌우 44px 버튼 자리 (5.0)
 export function AppBar({ title, back = true, actions }: AppBarProps) {
   const navigate = useNavigate();
-  const onBack = typeof back === 'function' ? back : () => navigate(-1);
+  // 앱 안에서 이동해 왔으면 뒤로, 주소로 바로 들어왔으면 진입 화면으로
+  const onBack =
+    typeof back === 'function'
+      ? back
+      : () => ((window.history.state as { idx?: number } | null)?.idx ? navigate(-1) : navigate('/start'));
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur">

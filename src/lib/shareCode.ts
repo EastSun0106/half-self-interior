@@ -16,3 +16,7 @@ export const formatCode = (s: string) => {
 
 /** 코드에 쓰이지 않는 문자(0, 1, I, L, O)가 들어 있는지 */
 export const hasForbiddenChar = (s: string) => /[01ILO]/.test(normalizeCode(s));
+
+/** 공유 링크: /join/:code (8.3: 진입 즉시 주소에서 코드를 지운다) */
+export const shareLinkFor = (code: string, origin: string = window.location.origin) =>
+  `${origin}/join/${normalizeCode(code)}`;

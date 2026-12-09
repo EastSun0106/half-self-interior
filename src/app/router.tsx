@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
 import { AccessGuard } from '@/app/AccessGuard';
-import { AppShell } from '@/app/AppShell';
+import { AppShell, type RouteHandle } from '@/app/AppShell';
 import { JoinPage } from '@/features/access/JoinPage';
 import { StartPage } from '@/features/access/StartPage';
 import { MainPage } from '@/features/main/MainPage';
@@ -19,12 +19,12 @@ export const routes: RouteObject[] = [
     element: <AppShell />,
     children: [
       { path: '/start', element: <StartPage /> },
-      { path: '/new', element: <NewProjectPage /> },
+      { path: '/new', element: <NewProjectPage />, handle: { wide: true } satisfies RouteHandle },
       { path: '/join/:code', element: <JoinPage /> },
       {
         element: <AccessGuard />,
         children: [
-          { path: '/', element: <MainPage /> },
+          { path: '/', element: <MainPage />, handle: { wide: true } satisfies RouteHandle },
           { path: '/process/:processId', element: <ProcessDetailPage /> },
           { path: '/process/:processId/quotes/new', element: <QuoteFormPage mode="new" /> },
           { path: '/process/:processId/quotes/:quoteId', element: <QuoteFormPage mode="edit" /> },
