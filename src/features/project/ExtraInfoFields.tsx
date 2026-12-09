@@ -79,7 +79,6 @@ export function ExtraInfoFields() {
     control,
     formState: { errors },
   } = useFormContext<ProjectFormInput>();
-  const [holidayDraft, setHolidayDraft] = useState('');
 
   return (
     <>
@@ -155,6 +154,41 @@ export function ExtraInfoFields() {
         )}
       />
 
+      <WorkdayFields />
+
+      <Controller
+        control={control}
+        name="finishOrder"
+        render={({ field }) => (
+          <div>
+            <span className="mb-1.5 block text-[14px] font-medium">마감 순서</span>
+            <Segmented
+              ariaLabel="마감 순서"
+              value={field.value}
+              onValueChange={field.onChange}
+              options={FINISH_ORDER_OPTIONS}
+            />
+          </div>
+        )}
+      />
+
+      <Field label="메모" error={errors.memo?.message}>
+        {(p) => <Textarea {...p} {...register('memo')} placeholder="공사 관련 메모를 남겨 주세요" />}
+      </Field>
+    </>
+  );
+}
+
+/** 작업 불가 요일·작업 불가일(5.3.1, 설정의 작업 불가일 시트에서도 사용) */
+export function WorkdayFields() {
+  const {
+    control,
+    formState: { errors },
+  } = useFormContext<ProjectFormInput>();
+  const [holidayDraft, setHolidayDraft] = useState('');
+
+  return (
+    <>
       <Controller
         control={control}
         name="nonWorkingWeekdays"
@@ -234,26 +268,6 @@ export function ExtraInfoFields() {
           </div>
         )}
       />
-
-      <Controller
-        control={control}
-        name="finishOrder"
-        render={({ field }) => (
-          <div>
-            <span className="mb-1.5 block text-[14px] font-medium">마감 순서</span>
-            <Segmented
-              ariaLabel="마감 순서"
-              value={field.value}
-              onValueChange={field.onChange}
-              options={FINISH_ORDER_OPTIONS}
-            />
-          </div>
-        )}
-      />
-
-      <Field label="메모" error={errors.memo?.message}>
-        {(p) => <Textarea {...p} {...register('memo')} placeholder="공사 관련 메모를 남겨 주세요" />}
-      </Field>
     </>
   );
 }

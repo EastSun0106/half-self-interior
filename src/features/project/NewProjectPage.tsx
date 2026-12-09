@@ -8,10 +8,10 @@ import { AppBar } from '@/components/app/AppBar';
 import { BottomBar, BottomBarSpacer } from '@/components/app/BottomBar';
 import { Field } from '@/components/app/Field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useAccess } from '@/features/access/accessContext';
 import { touchRecent } from '@/features/access/storage';
 import { createProject } from '@/features/project/api';
+import { BasicInfoFields } from '@/features/project/BasicInfoFields';
 import { ExtraInfoSection } from '@/features/project/ExtraInfoFields';
 import { ProcessPicker } from '@/features/project/ProcessPicker';
 import { SchedulePreview } from '@/features/project/SchedulePreview';
@@ -25,7 +25,6 @@ import {
 import { ShareCodeModal } from '@/features/project/ShareCodeModal';
 import { computeSchedule, ScheduleCycleError } from '@/features/timeline/schedule';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { toDateString, today } from '@/lib/dates';
 import { notifyError } from '@/lib/toast';
 
 /** 오류가 나면 이 순서로 첫 오류 필드에 스크롤·포커스한다 */
@@ -64,7 +63,6 @@ export function NewProjectPage() {
     mode: 'onTouched',
   });
   const {
-    register,
     control,
     handleSubmit,
     formState: { errors },
@@ -83,8 +81,6 @@ export function NewProjectPage() {
       throw e;
     }
   }, [debounced]);
-
-  const startInPast = values.startDate !== '' && values.startDate < toDateString(today());
 
   const mutation = useMutation({
     mutationFn: async (form: ProjectFormOutput) => {
@@ -125,40 +121,7 @@ export function NewProjectPage() {
       <AppBar title="새 견적서" />
       <form onSubmit={onSubmit} noValidate className="px-4 pt-4 pb-6 lg:grid lg:grid-cols-[3fr_2fr] lg:gap-6">
         <div className="space-y-4">
-          <Field label="아파트명" error={errors.apartmentName?.message}>
-            {(p) => <Input {...p} {...register('apartmentName')} placeholder="예: ○○아파트" />}
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="평형" required error={errors.areaPyeong?.message}>
-              {(p) => (
-                <div className="relative">
-                  <Input
-                    {...p}
-                    {...register('areaPyeong')}
-                    inputMode="numeric"
-                    placeholder="32"
-                    className="pr-9"
-                  />
-                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground">
-                    평
-                  </span>
-                </div>
-              )}
-            </Field>
-            <Field label="타입" error={errors.unitType?.message}>
-              {(p) => <Input {...p} {...register('unitType')} placeholder="예: 84A" />}
-            </Field>
-          </div>
-
-          <Field
-            label="착공일"
-            required
-            error={errors.startDate?.message}
-            help={startInPast ? '이미 지난 날짜예요' : undefined}
-          >
-            {(p) => <Input {...p} {...register('startDate')} type="date" />}
-          </Field>
+          <BasicInfoFields />
 
           <Controller
             control={control}
