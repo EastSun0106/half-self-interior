@@ -20,6 +20,7 @@ import {
 import { useAccess } from '@/features/access/accessContext';
 import { ShareSheet } from '@/features/access/ShareSheet';
 import { HistoryDialog } from '@/features/history/HistoryDialog';
+import { ContractorsDialog } from '@/features/main/ContractorsDialog';
 import { ProcessCard } from '@/features/main/ProcessCard';
 import { buildProcessViews, sortByAmountDesc, summarize } from '@/features/main/summary';
 import { SummaryCard } from '@/features/main/SummaryCard';
@@ -29,6 +30,7 @@ import type { ProjectDetail } from '@/features/project/api';
 import { ProcessEditSheet } from '@/features/project/settings/ProcessEditSheet';
 import { ProjectInfoSheet } from '@/features/project/settings/ProjectInfoSheet';
 import { useProject } from '@/features/project/useProject';
+import { effectiveHolidays } from '@/features/timeline/koreanHolidays';
 
 /** AppBar 제목: "아파트명 · 평형(타입)", 아파트명이 없으면 "우리집 견적서" */
 function titleOf(p: ProjectDetail) {
@@ -62,6 +64,7 @@ export function MainPage() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [processesOpen, setProcessesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [contractorsOpen, setContractorsOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [summaryRef, summaryInView] = useInView<HTMLDivElement>();
@@ -97,6 +100,7 @@ export function MainPage() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuItem onSelect={() => setInfoOpen(true)}>기본 정보 보기</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setContractorsOpen(true)}>계약업체 정보 보기</DropdownMenuItem>
         {canEdit && (
           <>
             <DropdownMenuItem onSelect={() => setProcessesOpen(true)}>공정 편집</DropdownMenuItem>
@@ -162,7 +166,7 @@ export function MainPage() {
             <TimelineCard
               views={views}
               nonWorkingWeekdays={project.non_working_weekdays}
-              holidays={project.holidays}
+              holidays={effectiveHolidays(project.holidays, project.public_holidays)}
               onBarClick={focusProcess}
             />
           </div>
@@ -197,6 +201,7 @@ export function MainPage() {
         <ProcessEditSheet open={processesOpen} onOpenChange={setProcessesOpen} project={project} />
       )}
       {canEdit && <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />}
+      <ContractorsDialog open={contractorsOpen} onOpenChange={setContractorsOpen} views={views} />
       <ConfirmDialog
         open={leaveOpen}
         onOpenChange={setLeaveOpen}

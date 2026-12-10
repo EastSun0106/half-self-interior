@@ -25,6 +25,8 @@ export type FakeBackend = {
   insertError?: { code: string; message: string } | null;
   /** change_logs 조회 결과 */
   changeLogs?: unknown[];
+  /** quote_files 행(썸네일·원본 조회 결과) */
+  fileRows?: { id: string; thumb: string | null; data: string }[];
 };
 
 /** 테스트에서 쓰는 공유코드들: 기본으로 닉네임을 저장해 닉네임 화면을 건너뛴다 */
@@ -46,8 +48,20 @@ function fakeQuery(backend: FakeBackend, table: string) {
       backend.writes?.(table, op, ...args);
       return chain;
     };
-  for (const op of ['select', 'eq', 'update', 'delete', 'insert', 'order', 'limit']) chain[op] = record(op);
-  chain.single = () => Promise.resolve(resolveProject());
+  for (const op of ['select', 'eq', 'in', 'update', 'delete', 'insert', 'order', 'limit'])
+    chain[op] = record(op);
+  let eqValue: unknown = null;
+  chain.eq = (...args: unknown[]) => {
+    backend.writes?.(table, 'eq', ...args);
+    eqValue = args[1];
+    return chain;
+  };
+  chain.single = () =>
+    Promise.resolve(
+      table === 'quote_files'
+        ? { data: { data: backend.fileRows?.find((r) => r.id === eqValue)?.data ?? '' }, error: null }
+        : resolveProject(),
+    );
   chain.maybeSingle = () =>
     Promise.resolve({
       data:
@@ -68,7 +82,9 @@ function fakeQuery(backend: FakeBackend, table: string) {
         ? { data: null, error: backend.insertError ?? null }
         : table === 'change_logs'
           ? { data: backend.changeLogs ?? [], error: null }
-          : { data: null, error: null },
+          : table === 'quote_files'
+            ? { data: (backend.fileRows ?? []).map(({ id, thumb }) => ({ id, thumb })), error: null }
+            : { data: null, error: null },
     ).then(onFulfilled);
   return chain;
 }

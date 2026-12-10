@@ -36,6 +36,20 @@ export const SummaryCard = forwardRef<HTMLDivElement, { summary: MainSummary }>(
             {summary.selectedCount} / {summary.processCount}
           </dd>
         </div>
+        {summary.doneCount + summary.inProgressCount > 0 && (
+          <div>
+            <dt className="text-[12px] text-muted-foreground">공사 진행</dt>
+            <dd className="money font-semibold">
+              완료 {summary.doneCount} / {summary.processCount}
+              {summary.inProgressCount > 0 && (
+                <span className="font-normal text-muted-foreground">
+                  {' '}
+                  · 진행 중 {summary.inProgressCount}
+                </span>
+              )}
+            </dd>
+          </div>
+        )}
         {summary.budgetLeft !== null && (
           <div>
             <dt className="text-[12px] text-muted-foreground">

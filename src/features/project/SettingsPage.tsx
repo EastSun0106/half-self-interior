@@ -89,7 +89,7 @@ export function SettingsPage() {
           />
           <NavRow
             label="작업 불가일"
-            detail={`${weekdaysLabel(project.non_working_weekdays)} · 지정일 ${project.holidays.length}개`}
+            detail={`${weekdaysLabel(project.non_working_weekdays)}${project.public_holidays ? ' · 공휴일' : ''} · 지정일 ${project.holidays.length}개`}
             onClick={() => setSheet('workdays')}
           />
         </Group>

@@ -25,6 +25,7 @@ export function makeQuote(
     memo: null,
     created_at: NOW,
     updated_at: NOW,
+    quote_files: [],
     ...over,
     quote_items: items.map(([name, amount, checked = true], i) => ({
       id: id('i'),
@@ -62,6 +63,7 @@ export function makeProcess(
     default_end: end,
     selected_quote_id: null,
     memo: null,
+    status: 'planned',
     created_at: NOW,
     updated_at: NOW,
     quotes: [],
@@ -81,6 +83,7 @@ export function makeProject(processes: ProcessDetail[], over: Partial<ProjectDet
     bathroom_count: 2,
     non_working_weekdays: [0, 6],
     holidays: [],
+    public_holidays: false,
     finish_order: 'A',
     memo: null,
     owner_id: null,

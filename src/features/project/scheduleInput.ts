@@ -1,6 +1,7 @@
 // 폼 값 → 표준 일정 계산 입력. 필수값(평형·착공일·공정 1개 이상)이 유효하지 않으면 null
 import type { ProjectFormInput, ProjectFormOutput } from '@/features/project/schemas';
 import type { ScheduleInput } from '@/features/timeline/schedule';
+import { effectiveHolidays } from '@/features/timeline/koreanHolidays';
 import { isDateString } from '@/lib/dates';
 
 export function scheduleInputFromForm(v: ProjectFormInput | ProjectFormOutput): ScheduleInput | null {
@@ -15,7 +16,7 @@ export function scheduleInputFromForm(v: ProjectFormInput | ProjectFormOutput): 
     areaPyeong: area,
     bathroomCount: v.bathroomCount,
     nonWorkingWeekdays: v.nonWorkingWeekdays,
-    holidays: v.holidays.filter(isDateString),
+    holidays: effectiveHolidays(v.holidays.filter(isDateString), v.publicHolidays),
     finishOrder: v.finishOrder,
     selectedKeys: v.selectedKeys,
     customProcesses: v.customProcesses,

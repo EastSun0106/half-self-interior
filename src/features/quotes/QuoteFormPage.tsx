@@ -27,7 +27,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAccess } from '@/features/access/accessContext';
 import type { ProcessDetail, ProjectDetail, QuoteDetail } from '@/features/project/api';
 import { projectQueryKey, useProject } from '@/features/project/useProject';
-import { diffQuote } from '@/features/history/diff';
+import { AttachmentsEditor, useAttachmentDraft } from '@/features/files/AttachmentsEditor';
+import { deleteFiles, insertFiles, updateFileMemos } from '@/features/files/api';
+import { diffQuote, filesChanged } from '@/features/history/diff';
 import { useChangeLog } from '@/features/history/useChangeLog';
 import { fetchQuoteUpdatedAt, saveQuote, toQuoteDraft, toSaveQuoteArgs } from '@/features/quotes/api';
 import { calcQuote } from '@/features/quotes/calc';
@@ -92,8 +94,9 @@ type QuoteFormProps = { project: ProjectDetail; process: ProcessDetail; quote?: 
 function QuoteForm({ project, process, quote }: QuoteFormProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { client, code } = useAccess();
+  const { client, code, nickname } = useAccess();
   const log = useChangeLog();
+  const files = useAttachmentDraft(quote?.quote_files ?? []);
   const isDesktop = useIsDesktop();
   const isEdit = quote !== undefined;
   const detailPath = `/process/${process.id}`;
@@ -147,12 +150,38 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
         });
       }
       await log(project.id, entries);
-      return savedId;
+      // 첨부파일: 견적이 저장된 뒤 반영. 실패해도 견적은 저장됐으므로 다시 저장(중복 등록)하지 않게 경고만
+      let filesFailed = false;
+      if (files.changed) {
+        try {
+          const removedNames = (quote?.quote_files ?? [])
+            .filter((f) => files.removed.includes(f.id))
+            .map((f) => f.name);
+          await deleteFiles(client, files.removed);
+          await updateFileMemos(client, files.memoChanges);
+          await insertFiles(client, { projectId: project.id, quoteId: savedId, nickname }, files.pending);
+          await log(
+            project.id,
+            filesChanged(
+              process.name,
+              args.p_quote.company_name,
+              files.pending.map((f) => (f.memo.trim() ? `${f.name} (${f.memo.trim()})` : f.name)),
+              removedNames,
+              files.memoChanges,
+            ),
+          );
+        } catch {
+          filesFailed = true;
+        }
+      }
+      return { savedId, filesFailed };
     },
-    onSuccess: async () => {
+    onSuccess: async ({ filesFailed }) => {
       saved.current = true;
       await queryClient.invalidateQueries({ queryKey: projectQueryKey(code) });
-      notify('견적을 저장했어요');
+      if (filesFailed)
+        notifyError('견적은 저장했지만 첨부파일 일부를 올리지 못했어요. 수정 화면에서 다시 추가해 주세요');
+      else notify('견적을 저장했어요');
       void backToDetail();
     },
     onError: (_e, values) => notifyError('저장하지 못했어요', () => save.mutate(values)),
@@ -164,7 +193,7 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
 
   // 이탈 확인: 변경 후 뒤로가기(저장·삭제 후 이동은 제외)
   // formState는 렌더 중 읽어야 구독된다
-  const isDirty = formState.isDirty;
+  const isDirty = formState.isDirty || files.changed;
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       isDirty && !saved.current && currentLocation.pathname !== nextLocation.pathname,
@@ -286,6 +315,9 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
   );
 
   const items = <ItemsEditor processKey={process.key} processName={process.name} groupPrefix={groupPrefix} />;
+  const attachments = (
+    <AttachmentsEditor quoteId={quote?.id} saved={quote?.quote_files ?? []} draft={files} />
+  );
 
   return (
     <FormProvider {...form}>
@@ -297,6 +329,7 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6">
               <div className="space-y-6">
                 {basics}
+                {attachments}
                 {extras}
               </div>
               <div className="space-y-4">
@@ -313,6 +346,7 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
             <div className="space-y-6">
               {basics}
               {items}
+              {attachments}
               {extras}
               <BottomBarSpacer className="h-36" />
             </div>

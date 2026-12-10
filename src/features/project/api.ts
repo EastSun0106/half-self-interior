@@ -1,6 +1,8 @@
 // 견적서 데이터 접근(8.2: 화면 컴포넌트는 supabase를 직접 호출하지 않는다)
 import type { ProjectClient } from '@/features/access/supabase';
 import type { ProjectFormInput, ProjectFormOutput } from '@/features/project/schemas';
+import { FILE_META_COLUMNS, type QuoteFileMeta } from '@/features/files/api';
+import { effectiveHolidays } from '@/features/timeline/koreanHolidays';
 import { isCatalogKey, type CatalogKey, type FinishOrder } from '@/features/timeline/catalog';
 import {
   computeSchedule,
@@ -9,7 +11,13 @@ import {
   type ScheduleInput,
 } from '@/features/timeline/schedule';
 import { formatNumber, parseAmount } from '@/lib/format';
-import type { ProjectProcessRow, ProjectRow, QuoteItemRow, QuoteRow } from '@/types/database';
+import type {
+  ProcessProgress,
+  ProjectProcessRow,
+  ProjectRow,
+  QuoteItemRow,
+  QuoteRow,
+} from '@/types/database';
 
 /** create_project 의 p_project */
 export function toProjectPayload(v: ProjectFormOutput) {
@@ -23,6 +31,7 @@ export function toProjectPayload(v: ProjectFormOutput) {
     bathroom_count: v.bathroomCount,
     non_working_weekdays: [...v.nonWorkingWeekdays].sort(),
     holidays: [...v.holidays].sort(),
+    public_holidays: v.publicHolidays,
     finish_order: v.finishOrder,
     memo: v.memo,
   };
@@ -65,7 +74,7 @@ export async function createProject(
 // 견적서 전체 조회(12장): 데이터가 작으므로 한 번에 가져온다
 // ---------------------------------------------------------------------
 
-export type QuoteDetail = QuoteRow & { quote_items: QuoteItemRow[] };
+export type QuoteDetail = QuoteRow & { quote_items: QuoteItemRow[]; quote_files: QuoteFileMeta[] };
 export type ProcessDetail = ProjectProcessRow & { quotes: QuoteDetail[] };
 export type ProjectDetail = ProjectRow & { project_processes: ProcessDetail[] };
 
@@ -77,7 +86,7 @@ export class InvalidCodeError extends Error {
   }
 }
 
-export const PROJECT_SELECT = '*, project_processes(*, quotes!quotes_process_fk(*, quote_items(*)))';
+export const PROJECT_SELECT = `*, project_processes(*, quotes!quotes_process_fk(*, quote_items(*), quote_files(${FILE_META_COLUMNS})))`;
 
 export async function fetchProject(client: ProjectClient): Promise<ProjectDetail> {
   const { data, error } = await client.from('projects').select(PROJECT_SELECT).single();
@@ -88,7 +97,10 @@ export async function fetchProject(client: ProjectClient): Promise<ProjectDetail
   const project = data as unknown as ProjectDetail;
   // 항목 순서를 고정해 둔다(화면·비교에서 같은 순서)
   for (const p of project.project_processes) {
-    for (const q of p.quotes) q.quote_items.sort((a, b) => a.sort_order - b.sort_order);
+    for (const q of p.quotes) {
+      q.quote_items.sort((a, b) => a.sort_order - b.sort_order);
+      q.quote_files = [...(q.quote_files ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    }
   }
   return project;
 }
@@ -107,7 +119,7 @@ export function scheduleInputFromProject(
     areaPyeong: project.area_pyeong,
     bathroomCount: project.bathroom_count,
     nonWorkingWeekdays: project.non_working_weekdays,
-    holidays: project.holidays,
+    holidays: effectiveHolidays(project.holidays, project.public_holidays),
     finishOrder: project.finish_order as FinishOrder,
     selectedKeys: processes
       .filter((p) => !p.is_custom && isCatalogKey(p.key))
@@ -151,6 +163,12 @@ export async function deleteProcess(client: ProjectClient, processId: string) {
   await applySchedule(client, rest, computeSchedule(scheduleInputFromProject(project, rest)));
 }
 
+/** 공정 진행 상태 저장 */
+export async function updateProcessStatus(client: ProjectClient, processId: string, status: ProcessProgress) {
+  const { error } = await client.from('project_processes').update({ status }).eq('id', processId);
+  if (error) throw new Error(error.message);
+}
+
 /** 공정 메모 저장(빈 값이면 null) */
 export async function updateProcessMemo(client: ProjectClient, processId: string, memo: string) {
   const { error } = await client
@@ -182,6 +200,7 @@ export function projectToForm(project: ProjectDetail): ProjectFormInput {
     bathroomCount: project.bathroom_count,
     nonWorkingWeekdays: [...project.non_working_weekdays],
     holidays: [...project.holidays],
+    publicHolidays: project.public_holidays,
     finishOrder: project.finish_order as FinishOrder,
     memo: project.memo ?? '',
   };
@@ -200,6 +219,7 @@ export function toProjectUpdate(v: ProjectFormOutput) {
     bathroom_count: v.bathroomCount,
     non_working_weekdays: [...v.nonWorkingWeekdays].sort(),
     holidays: [...v.holidays].sort(),
+    public_holidays: v.publicHolidays,
     finish_order: v.finishOrder,
     memo: text(v.memo),
   };
@@ -217,7 +237,8 @@ export function affectsSchedule(project: ProjectRow, patch: ProjectPatch): boole
     (patch.finish_order !== undefined && patch.finish_order !== project.finish_order) ||
     (patch.non_working_weekdays !== undefined &&
       !same([...patch.non_working_weekdays].sort(), [...project.non_working_weekdays].sort())) ||
-    (patch.holidays !== undefined && !same([...patch.holidays].sort(), [...project.holidays].sort()))
+    (patch.holidays !== undefined && !same([...patch.holidays].sort(), [...project.holidays].sort())) ||
+    (patch.public_holidays !== undefined && patch.public_holidays !== project.public_holidays)
   );
 }
 

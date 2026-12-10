@@ -44,6 +44,7 @@ export const projectFormSchema = z
     bathroomCount: z.number().int().min(0).max(5),
     nonWorkingWeekdays: z.array(z.number().int().min(0).max(6)).max(6, MSG.weekdays),
     holidays: z.array(z.string().refine(isDateString)),
+    publicHolidays: z.boolean(),
     finishOrder: z.enum(['A', 'B']),
     memo: z.string().trim().max(1000, '메모는 1,000자까지 쓸 수 있어요'),
   })
@@ -81,6 +82,7 @@ export const defaultProjectForm: ProjectFormInput = {
   bathroomCount: 2,
   nonWorkingWeekdays: [0, 6],
   holidays: [],
+  publicHolidays: true,
   finishOrder: 'A',
   memo: '',
 };

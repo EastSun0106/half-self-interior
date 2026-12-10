@@ -1,4 +1,4 @@
-// Supabase 데이터베이스 타입(0001_init.sql + 0002_collab.sql 기준 수동 작성).
+// Supabase 데이터베이스 타입(0001_init.sql + 0002_collab.sql + 0003 기준 수동 작성).
 // 사용자 로그인이 가능해지면 `supabase gen types typescript`로 생성한 파일로 교체한다(12장).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -21,6 +21,8 @@ export type ProjectRow = {
   bathroom_count: number;
   non_working_weekdays: number[]; // 0=일 … 6=토
   holidays: string[];
+  /** 공휴일 자동 반영(0003). 기존 견적서는 false로 시작 */
+  public_holidays: boolean;
   finish_order: 'A' | 'B';
   memo: string | null;
   owner_id: string | null;
@@ -42,9 +44,13 @@ export type ProjectProcessRow = {
   default_end: string;
   selected_quote_id: string | null;
   memo: string | null;
+  /** 진행 상태(0003) */
+  status: ProcessProgress;
   created_at: string;
   updated_at: string;
 };
+
+export type ProcessProgress = 'planned' | 'in_progress' | 'done';
 
 export type QuoteRow = {
   id: string;
@@ -86,6 +92,27 @@ export type ProjectMemberRow = {
   created_at: string;
 };
 
+/** 견적 첨부파일(0003). data·thumb는 base64 */
+export type QuoteFileRow = {
+  id: string;
+  project_id: string;
+  quote_id: string;
+  name: string;
+  mime: QuoteFileMime;
+  size: number;
+  width: number | null;
+  height: number | null;
+  pages: number | null;
+  /** 파일별 메모(200자) */
+  memo: string | null;
+  thumb: string | null;
+  data: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type QuoteFileMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+
 export type ChangeAction = '등록' | '수정' | '삭제';
 
 export type ChangeLogRow = {
@@ -118,6 +145,7 @@ export type Database = {
           | 'lag_days'
           | 'selected_quote_id'
           | 'memo'
+          | 'status'
           | 'created_at'
           | 'updated_at'
         >
@@ -141,6 +169,13 @@ export type Database = {
       quote_items: Table<
         QuoteItemRow,
         Optional<QuoteItemRow, 'id' | 'is_checked' | 'sort_order' | 'memo' | 'group_name' | 'created_at'>
+      >;
+      quote_files: Table<
+        QuoteFileRow,
+        Optional<
+          QuoteFileRow,
+          'id' | 'width' | 'height' | 'pages' | 'memo' | 'thumb' | 'created_by' | 'created_at'
+        >
       >;
       project_members: Table<ProjectMemberRow, Optional<ProjectMemberRow, 'id' | 'created_at'>>;
       change_logs: Table<

@@ -139,7 +139,13 @@ type Patch = Parameters<typeof saveProjectInfo>[1];
 /** 폼 값 → 저장할 값(작업 불가일 시트는 두 칸만) */
 function toPatch(kind: Kind, v: ProjectFormOutput): Patch {
   const all = toProjectUpdate(v);
-  return kind === 'info' ? all : { non_working_weekdays: all.non_working_weekdays, holidays: all.holidays };
+  return kind === 'info'
+    ? all
+    : {
+        non_working_weekdays: all.non_working_weekdays,
+        holidays: all.holidays,
+        public_holidays: all.public_holidays,
+      };
 }
 
 function ProjectFormBody({
@@ -197,6 +203,7 @@ export function ProjectInfoView({ project }: { project: ProjectDetail }) {
     ['공정', `${project.project_processes.length}개`],
     ['쉬는 요일', weekdaysLabel(project.non_working_weekdays)],
     ['작업 불가일', project.holidays.length > 0 ? [...project.holidays].sort().map(date).join(', ') : '없음'],
+    ['공휴일', project.public_holidays ? '자동으로 쉬어요' : '반영 안 함'],
     [
       '마감 순서',
       FINISH_ORDER_OPTIONS.find((o) => o.value === project.finish_order)?.label ?? project.finish_order,

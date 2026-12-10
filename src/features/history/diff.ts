@@ -1,5 +1,7 @@
 // 수정이력 만들기: 저장 전 값과 저장할 값을 비교해 "메뉴 · 대상 · 항목 · 구 → 신" 행으로 만든다(순수 함수)
 import { quoteAmounts } from '@/features/main/summary';
+import { PROGRESS_LABELS } from '@/components/app/ProgressTag';
+import type { ProcessProgress } from '@/types/database';
 import type { ProcessDetail, ProjectDetail, QuoteDetail } from '@/features/project/api';
 import { FINISH_ORDER_OPTIONS, weekdaysLabel } from '@/features/project/projectLabels';
 import { calcQuote } from '@/features/quotes/calc';
@@ -141,6 +143,41 @@ export function quoteDeleted(processName: string, quote: QuoteDetail): ChangeEnt
   ];
 }
 
+/** 첨부파일 추가·삭제(파일마다 한 줄) */
+export function filesChanged(
+  processName: string,
+  companyName: string,
+  added: string[],
+  removed: string[],
+  memos: { name: string; oldMemo: string | null; memo: string | null }[] = [],
+): ChangeEntry[] {
+  const target = quoteTarget(processName, companyName);
+  return [
+    ...memos.map((m) => ({
+      menu: '업체 견적',
+      action: '수정' as const,
+      target,
+      field: `첨부파일 메모 · ${m.name}`,
+      oldValue: m.oldMemo ?? EMPTY,
+      newValue: m.memo ?? EMPTY,
+    })),
+    ...added.map((name) => ({
+      menu: '업체 견적',
+      action: '등록' as const,
+      target,
+      field: '첨부파일',
+      newValue: name,
+    })),
+    ...removed.map((name) => ({
+      menu: '업체 견적',
+      action: '삭제' as const,
+      target,
+      field: '첨부파일',
+      oldValue: name,
+    })),
+  ];
+}
+
 /** 메인 표시 견적 선택·해제 */
 export function quoteSelected(process: ProcessDetail, quoteId: string | null): ChangeEntry[] {
   const name = (id: string | null) => process.quotes.find((q) => q.id === id)?.company_name ?? EMPTY;
@@ -166,6 +203,7 @@ type ProjectPatch = Partial<{
   bathroom_count: number;
   non_working_weekdays: number[];
   holidays: string[];
+  public_holidays: boolean;
   finish_order: string;
   memo: string | null;
 }>;
@@ -182,6 +220,7 @@ const FIELD_LABELS: {
   bathroom_count: ['욕실 개수', (v) => `${v}개`],
   non_working_weekdays: ['쉬는 요일', (v) => weekdaysLabel(v ?? [])],
   holidays: ['작업 불가일', (v) => (v && v.length > 0 ? [...v].sort().map(dateText).join(', ') : EMPTY)],
+  public_holidays: ['공휴일 자동 반영', (v) => (v ? '켜짐' : '꺼짐')],
   finish_order: ['마감 순서', (v) => FINISH_ORDER_OPTIONS.find((o) => o.value === v)?.label ?? text(v)],
   memo: ['메모', (v) => text(v)],
 };
@@ -229,6 +268,16 @@ export function customProcessEdited(
     ...changed(base, '작업일', `${process.duration_days}일`, `${values.days}일`),
     ...changed(base, '선행 공정', preds(process.pred_keys), preds(values.preds)),
   ];
+}
+
+/** 공정 진행 상태 변경 */
+export function processProgressEdited(process: ProcessDetail, next: ProcessProgress): ChangeEntry[] {
+  return changed(
+    { menu: '공정 진행', target: process.name },
+    '진행 상태',
+    PROGRESS_LABELS[process.status],
+    PROGRESS_LABELS[next],
+  );
 }
 
 export function processMemoEdited(process: ProcessDetail, memo: string): ChangeEntry[] {

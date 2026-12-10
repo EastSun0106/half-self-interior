@@ -1,4 +1,4 @@
-import { CalendarDays, MoreVertical, Phone } from 'lucide-react';
+import { CalendarDays, MoreVertical, Paperclip, Phone } from 'lucide-react';
 
 import { Card } from '@/components/app/Card';
 import { VatTag } from '@/components/app/VatTag';
@@ -104,6 +104,12 @@ export function QuoteCard({
             · 항목 {itemCount}개({a.checkedCount}개 체크)
           </span>
         </p>
+        {quote.quote_files.length > 0 && (
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            <Paperclip className="size-3.5" aria-hidden />
+            첨부파일 {quote.quote_files.length}개
+          </p>
+        )}
       </div>
 
       <div className="mt-3 border-t pt-3">

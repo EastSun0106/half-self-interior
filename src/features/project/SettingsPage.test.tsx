@@ -98,6 +98,7 @@ describe('P7 설정 (M6)', () => {
       expect(b.writes).toHaveBeenCalledWith('projects', 'update', {
         non_working_weekdays: [0, 6],
         holidays: [],
+        public_holidays: false,
       }),
     );
     await waitFor(() => expect(b.rpc).toHaveBeenCalledWith('apply_schedule', expect.anything()));

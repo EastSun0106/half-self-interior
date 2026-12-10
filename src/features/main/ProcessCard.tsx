@@ -5,6 +5,7 @@ import { useAccess } from '@/features/access/accessContext';
 
 import { Card } from '@/components/app/Card';
 import { ScheduleTag } from '@/components/app/ScheduleTag';
+import { ProgressTag } from '@/components/app/ProgressTag';
 import { StatusBadge } from '@/components/app/StatusBadge';
 import { VatTag } from '@/components/app/VatTag';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,10 @@ export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
             {process.name}
           </Link>
         </h3>
-        <StatusBadge status={status} quoteCount={quoteCount} className="shrink-0" />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <ProgressTag status={process.status} />
+          <StatusBadge status={status} quoteCount={quoteCount} />
+        </div>
       </div>
 
       <div className="mt-2 space-y-1 text-[14px]">

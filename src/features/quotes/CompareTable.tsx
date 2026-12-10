@@ -42,7 +42,9 @@ export function CompareTable({ rows, hints }: { rows: CompareRow[]; hints: strin
                   {i === 0 && <span className="badge-status badge-selected shrink-0">최저</span>}
                 </span>
               </th>
-              <td className="money !text-right font-semibold whitespace-nowrap">{formatMoney(r.amounts.total)}</td>
+              <td className="money !text-right font-semibold whitespace-nowrap">
+                {formatMoney(r.amounts.total)}
+              </td>
               <td className="text-[13px]">
                 {r.quote.vat_excluded ? (
                   <>

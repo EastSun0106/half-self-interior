@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, MoreVertical, Plus, SearchX } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { AppBar } from '@/components/app/AppBar';
 import { CardSkeleton } from '@/components/app/CardSkeleton';
@@ -18,10 +18,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
 import { useAccess } from '@/features/access/accessContext';
-import { processDeleted, processMemoEdited } from '@/features/history/diff';
+import { PROGRESS_LABELS, PROGRESS_OPTIONS, ProgressTag } from '@/components/app/ProgressTag';
+import { Segmented } from '@/components/app/Segmented';
+import { processDeleted, processMemoEdited, processProgressEdited } from '@/features/history/diff';
 import { useChangeLog } from '@/features/history/useChangeLog';
-import { deleteProcess, updateProcessMemo } from '@/features/project/api';
+import { deleteProcess, updateProcessMemo, updateProcessStatus } from '@/features/project/api';
+import type { ProcessProgress } from '@/types/database';
 import { projectQueryKey, useProject } from '@/features/project/useProject';
+import type { ProcessDetailLocationState } from '@/features/main/ContractorsDialog';
 import { CompareTable } from '@/features/quotes/CompareTable';
 import { compareRows, vatHints } from '@/features/quotes/compare';
 import { QuoteCard } from '@/features/quotes/QuoteCard';
@@ -50,7 +54,11 @@ export function ProcessDetailPage() {
   const [memoOpen, setMemoOpen] = useState(false);
   const [memo, setMemo] = useState('');
   const [deleteProcessOpen, setDeleteProcessOpen] = useState(false);
-  const [viewingId, setViewingId] = useState<string | null>(null);
+  // 계약업체 목록에서 왔으면 그 견적 보기를 바로 연다
+  const location = useLocation();
+  const [viewingId, setViewingId] = useState<string | null>(
+    () => (location.state as ProcessDetailLocationState | null)?.viewQuoteId ?? null,
+  );
 
   const saveMemo = useMutation({
     mutationFn: async () => {
@@ -61,6 +69,17 @@ export function ProcessDetailPage() {
       await queryClient.invalidateQueries({ queryKey: projectQueryKey(code) });
       setMemoOpen(false);
       notify('메모를 저장했어요');
+    },
+    onError: () => notifyError('저장하지 못했어요'),
+  });
+  const saveStatus = useMutation({
+    mutationFn: async (next: ProcessProgress) => {
+      await updateProcessStatus(client, processId!, next);
+      if (project && process) await log(project.id, processProgressEdited(process, next));
+    },
+    onSuccess: async (_, next) => {
+      await queryClient.invalidateQueries({ queryKey: projectQueryKey(code) });
+      notify(`진행 상태를 '${PROGRESS_LABELS[next]}'(으)로 바꿨어요`);
     },
     onError: () => notifyError('저장하지 못했어요'),
   });
@@ -157,6 +176,21 @@ export function ProcessDetailPage() {
           <p className="text-muted-foreground">{preds ? `선행 공정: ${preds}` : '선행 공정 없음'}</p>
           {process.memo && <p className="mt-1 whitespace-pre-wrap">{process.memo}</p>}
         </div>
+
+        {canEdit ? (
+          <div>
+            <span className="mb-1.5 block text-[14px] font-medium">공사 진행 상태</span>
+            <Segmented
+              ariaLabel="공사 진행 상태"
+              className="grid-cols-3"
+              value={saveStatus.isPending && saveStatus.variables ? saveStatus.variables : process.status}
+              onValueChange={(v) => v !== process.status && saveStatus.mutate(v)}
+              options={PROGRESS_OPTIONS}
+            />
+          </div>
+        ) : (
+          process.status !== 'planned' && <ProgressTag status={process.status} />
+        )}
 
         {quotes.length === 0 ? (
           <EmptyState

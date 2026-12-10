@@ -3,6 +3,7 @@ import type { ProcessStatus } from '@/components/app/StatusBadge';
 import { displaySchedule, type DisplaySchedule } from '@/features/main/displaySchedule';
 import type { ProcessDetail, ProjectDetail, QuoteDetail } from '@/features/project/api';
 import { calcQuote, type QuoteAmounts } from '@/features/quotes/calc';
+import { effectiveHolidays } from '@/features/timeline/koreanHolidays';
 import { createWorkCalendar } from '@/features/timeline/workCalendar';
 import { diffDays, parseDate, type DateString } from '@/lib/dates';
 
@@ -25,6 +26,9 @@ export type MainSummary = {
   vatExcludedCount: number;
   selectedCount: number;
   processCount: number;
+  /** 공사 완료·진행 중 공정 수 */
+  doneCount: number;
+  inProgressCount: number;
   /** 예산 − 총액(예산 미입력이면 null). 음수면 초과 */
   budgetLeft: number | null;
   /** 공사 기간: 표시 일정의 가장 이른 시작 ~ 가장 늦은 종료 */
@@ -42,7 +46,10 @@ export function quoteAmounts(quote: QuoteDetail): QuoteAmounts {
 
 /** 공정별 표시 모델. 정렬: 표시 일정 시작일 → sort_order (5.4) */
 export function buildProcessViews(project: ProjectDetail): ProcessView[] {
-  const calendar = createWorkCalendar(project.non_working_weekdays, project.holidays);
+  const calendar = createWorkCalendar(
+    project.non_working_weekdays,
+    effectiveHolidays(project.holidays, project.public_holidays),
+  );
   return project.project_processes
     .map((process) => {
       const selected = process.quotes.find((q) => q.id === process.selected_quote_id) ?? null;
@@ -100,6 +107,8 @@ export function summarize(
     vatExcludedCount,
     selectedCount: picked.length,
     processCount: views.length,
+    doneCount: views.filter((v) => v.process.status === 'done').length,
+    inProgressCount: views.filter((v) => v.process.status === 'in_progress').length,
     budgetLeft: project.budget === null ? null : project.budget - total,
     period,
     moveInSlack: moveIn && lastEnd ? diffDays(lastEnd, moveIn) : null,

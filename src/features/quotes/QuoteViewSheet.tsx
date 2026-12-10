@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Check, Phone } from 'lucide-react';
 
 import { ResponsiveSheet } from '@/components/app/ResponsiveSheet';
 import { VatTag } from '@/components/app/VatTag';
+import { FileViewer } from '@/features/files/FileViewer';
+import { ThumbGrid, useSavedThumbs } from '@/features/files/FileThumbs';
 import { quoteAmounts } from '@/features/main/summary';
 import type { QuoteDetail } from '@/features/project/api';
 import { parseDate } from '@/lib/dates';
@@ -150,6 +153,8 @@ function QuoteView({ quote }: { quote: QuoteDetail }) {
         </div>
       </div>
 
+      {quote.quote_files.length > 0 && <QuoteFiles quote={quote} />}
+
       {quote.memo && (
         <div className="rounded-xl border bg-card px-4 py-3">
           <p className="text-[13px] text-muted-foreground">메모</p>
@@ -157,5 +162,20 @@ function QuoteView({ quote }: { quote: QuoteDetail }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** 첨부파일 썸네일 → 누르면 화면 안 뷰어 */
+function QuoteFiles({ quote }: { quote: QuoteDetail }) {
+  const [viewing, setViewing] = useState<number | null>(null);
+  const thumbs = useSavedThumbs(quote.id, quote.quote_files);
+  return (
+    <section aria-labelledby="quote-view-files">
+      <h3 id="quote-view-files" className="mb-2 text-[15px] font-semibold">
+        첨부파일 {quote.quote_files.length}개
+      </h3>
+      <ThumbGrid items={thumbs} onOpen={setViewing} />
+      <FileViewer files={quote.quote_files} index={viewing} onIndexChange={setViewing} />
+    </section>
   );
 }

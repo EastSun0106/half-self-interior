@@ -39,6 +39,7 @@ describe('설정 저장값', () => {
       bathroom_count: 2,
       non_working_weekdays: [0, 6],
       holidays: [],
+      public_holidays: false,
       finish_order: 'A',
       memo: '메모',
     });
@@ -52,6 +53,8 @@ describe('설정 저장값', () => {
     expect(affectsSchedule(p, { holidays: ['2027-03-09'] })).toBe(true);
     expect(affectsSchedule(p, { non_working_weekdays: [6, 0] })).toBe(false); // 순서만 다름
     expect(affectsSchedule(p, { finish_order: 'B' })).toBe(true);
+    expect(affectsSchedule(p, { public_holidays: true })).toBe(true);
+    expect(affectsSchedule(p, { public_holidays: false })).toBe(false);
     expect(
       affectsSchedule(p, { memo: '바뀜', budget: 1, apartment_name: 'x', move_in_date: '2027-05-01' }),
     ).toBe(false);

@@ -56,7 +56,12 @@ describe('보기 전용 링크', () => {
     const items = within(menu)
       .getAllByRole('menuitem')
       .map((m) => m.textContent);
-    expect(items).toEqual(['기본 정보 보기', '다른 견적서로 전환', '이 기기에서 나가기']);
+    expect(items).toEqual([
+      '기본 정보 보기',
+      '계약업체 정보 보기',
+      '다른 견적서로 전환',
+      '이 기기에서 나가기',
+    ]);
   });
 
   it('공정 상세: 견적 [보기]만 있고 선택·등록·더보기 없음, 수정 화면 주소는 메인으로', async () => {

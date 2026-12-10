@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, Minus, Plus } from 'lucide-react';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
+import { CheckboxField } from '@/components/app/CheckboxField';
 import { Chip } from '@/components/app/Chip';
 import { Field } from '@/components/app/Field';
 import { Segmented } from '@/components/app/Segmented';
@@ -10,6 +11,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { defaultProjectForm, type ProjectFormInput } from '@/features/project/schemas';
+import { HOLIDAY_DATA_LAST_YEAR } from '@/features/timeline/koreanHolidays';
 import { isDateString, parseDate, WEEKDAY_LABELS } from '@/lib/dates';
 import { formatNumber, formatShortDate, parseAmount } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -22,6 +24,7 @@ function summaryOf(v: ProjectFormInput): string {
     v.budget !== '' ||
     v.bathroomCount !== defaultProjectForm.bathroomCount ||
     v.holidays.length > 0 ||
+    !v.publicHolidays ||
     weekdaysLabel(v.nonWorkingWeekdays) !== weekdaysLabel(defaultProjectForm.nonWorkingWeekdays) ||
     v.finishOrder !== 'A' ||
     v.memo !== '';
@@ -218,6 +221,19 @@ export function WorkdayFields() {
               </p>
             )}
           </div>
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="publicHolidays"
+        render={({ field }) => (
+          <CheckboxField
+            checked={field.value}
+            onCheckedChange={field.onChange}
+            label="공휴일 자동 반영"
+            description={`설·추석·대체공휴일 등 법정 공휴일은 작업하지 않는 날로 계산해요(${HOLIDAY_DATA_LAST_YEAR}년까지)`}
+          />
         )}
       />
 
