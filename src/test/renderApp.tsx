@@ -23,6 +23,8 @@ export type FakeBackend = {
   nickname?: string | null;
   /** from(table).insert 결과 오류(예: 닉네임 중복 23505) */
   insertError?: { code: string; message: string } | null;
+  /** project_members 조회 결과 */
+  members?: unknown[];
   /** change_logs 조회 결과 */
   changeLogs?: unknown[];
   /** quote_files 행(썸네일·원본 조회 결과) */
@@ -90,16 +92,18 @@ function fakeQuery(backend: FakeBackend, table: string) {
     Promise.resolve(
       inserting
         ? { data: null, error: backend.insertError ?? null }
-        : table === 'change_logs'
-          ? { data: backend.changeLogs ?? [], error: null }
-          : table === 'quote_files' || table === 'process_photos'
-            ? {
-                data: ((table === 'quote_files' ? backend.fileRows : backend.photoRows) ?? []).map(
-                  ({ id, thumb }) => ({ id, thumb }),
-                ),
-                error: null,
-              }
-            : { data: null, error: null },
+        : table === 'project_members'
+          ? { data: backend.members ?? [], error: null }
+          : table === 'change_logs'
+            ? { data: backend.changeLogs ?? [], error: null }
+            : table === 'quote_files' || table === 'process_photos'
+              ? {
+                  data: ((table === 'quote_files' ? backend.fileRows : backend.photoRows) ?? []).map(
+                    ({ id, thumb }) => ({ id, thumb }),
+                  ),
+                  error: null,
+                }
+              : { data: null, error: null },
     ).then(onFulfilled);
   return chain;
 }

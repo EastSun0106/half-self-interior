@@ -27,6 +27,23 @@ describe('P7 설정 (M6)', () => {
     expect(screen.getByText('준비 중')).toBeInTheDocument();
   });
 
+  it('함께 쓰는 사람: 인원수 · 닉네임 · 연결일시, 내 닉네임에 "나" 표시', async () => {
+    renderApp('/settings', {
+      ...backend(),
+      nickname: '엄마',
+      members: [
+        { id: 'm1', nickname: '엄마', created_at: '2026-12-01T00:12:00.000Z' },
+        { id: 'm2', nickname: '아빠', created_at: '2026-12-06T01:12:00.000Z' },
+      ],
+    });
+    expect(await screen.findByRole('heading', { name: '함께 쓰는 사람 · 2명' })).toBeInTheDocument();
+    const section = screen.getByRole('region', { name: '함께 쓰는 사람' });
+    expect(within(section).getByText('아빠')).toBeInTheDocument();
+    expect(within(section).getByText('나')).toBeInTheDocument();
+    expect(within(section).getByText('처음 만든 사람')).toBeInTheDocument();
+    expect(within(section).getAllByText(/연결$/)).toHaveLength(2);
+  });
+
   it('메인 더보기 "기본 정보 보기": 메인에서 보기 → [수정]/[취소] 토글 → 닫으면 메인에 그대로', async () => {
     const user = userEvent.setup();
     const { router } = renderApp('/', backend());

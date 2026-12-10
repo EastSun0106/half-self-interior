@@ -12,6 +12,7 @@ import { ViewLinkButton } from '@/features/access/ViewLinkButton';
 import { weekdaysLabel } from '@/features/project/projectLabels';
 import { ProcessEditSheet } from '@/features/project/settings/ProcessEditSheet';
 import { ProjectInfoSheet, WorkdaysSheet } from '@/features/project/settings/ProjectInfoSheet';
+import { MembersGroup } from '@/features/members/MembersGroup';
 import { useProject } from '@/features/project/useProject';
 import { copyText, shareOrCopy } from '@/lib/clipboard';
 import { parseDate } from '@/lib/dates';
@@ -146,6 +147,8 @@ export function SettingsPage() {
             <span className="tag bg-neutral text-neutral-foreground shrink-0">준비 중</span>
           </div>
         </Group>
+
+        <MembersGroup />
 
         <Group title="이 기기">
           <button
