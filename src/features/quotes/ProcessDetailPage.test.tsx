@@ -43,14 +43,14 @@ describe('P5 공정 상세 (M5)', () => {
     expect(screen.getByText(/^선행 공정: /).textContent).toBe('선행 공정: 철거, 설비');
   });
 
-  it('견적 카드: 최신순, 메인에 표시 중, 부가세 계산 줄(5.8)', async () => {
+  it('견적 카드: 선택된 견적 맨 위·나머지 최신순, 메인에 표시 중, 부가세 계산 줄(5.8)', async () => {
     renderApp('/process/proc-wallpaper', { project: project() });
     const list = await screen.findByRole('region', { name: '견적 목록' });
     expect(
       within(list)
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(['새벽도배', '바른도배', '한빛도배']);
+    ).toEqual(['한빛도배', '새벽도배', '바른도배']);
     const hanbit = await quoteCard('한빛도배');
     expect(within(hanbit).getByText('메인에 표시 중')).toBeInTheDocument();
     expect(within(hanbit).getByText('VAT 별도')).toBeInTheDocument();

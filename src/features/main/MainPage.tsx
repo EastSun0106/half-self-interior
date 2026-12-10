@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MoreVertical, RefreshCw } from 'lucide-react';
+import { Eye, MoreVertical, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 import { AppBar } from '@/components/app/AppBar';
@@ -19,12 +19,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAccess } from '@/features/access/accessContext';
 import { ShareSheet } from '@/features/access/ShareSheet';
+import { HistoryDialog } from '@/features/history/HistoryDialog';
 import { ProcessCard } from '@/features/main/ProcessCard';
 import { buildProcessViews, sortByAmountDesc, summarize } from '@/features/main/summary';
 import { SummaryCard } from '@/features/main/SummaryCard';
 import { SyncStatus } from '@/features/main/SyncStatus';
 import { TimelineCard } from '@/features/main/TimelineCard';
 import type { ProjectDetail } from '@/features/project/api';
+import { ProcessEditSheet } from '@/features/project/settings/ProcessEditSheet';
+import { ProjectInfoSheet } from '@/features/project/settings/ProjectInfoSheet';
 import { useProject } from '@/features/project/useProject';
 
 /** AppBar 제목: "아파트명 · 평형(타입)", 아파트명이 없으면 "우리집 견적서" */
@@ -52,9 +55,13 @@ function useInView<T extends Element>() {
 /** P4 메인 / (5.4): 요약·공정표·공정 카드·하단 합계 */
 export function MainPage() {
   const navigate = useNavigate();
-  const { code, clearCode } = useAccess();
+  const { code, clearCode, canEdit } = useAccess();
   const query = useProject();
   const [shareOpen, setShareOpen] = useState(false);
+  // 메인에서 바로 여는 시트·모달(닫으면 메인에 그대로 남는다)
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [processesOpen, setProcessesOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [summaryRef, summaryInView] = useInView<HTMLDivElement>();
@@ -89,13 +96,15 @@ export function MainPage() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuItem onSelect={() => navigate('/settings', { state: { open: 'info' } })}>
-          견적서 정보 수정
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => navigate('/settings', { state: { open: 'processes' } })}>
-          공정 편집
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setShareOpen(true)}>공유</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setInfoOpen(true)}>기본 정보 보기</DropdownMenuItem>
+        {canEdit && (
+          <>
+            <DropdownMenuItem onSelect={() => setProcessesOpen(true)}>공정 편집</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>수정이력</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShareOpen(true)}>공유</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/settings')}>설정</DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem onSelect={() => navigate('/start')}>다른 견적서로 전환</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => setLeaveOpen(true)}>
@@ -111,6 +120,15 @@ export function MainPage() {
     <>
       <AppBar title={project ? titleOf(project) : '우리집 견적서'} back={false} actions={menu} />
       <OfflineBanner />
+      {!canEdit && (
+        <p
+          role="status"
+          className="flex items-center gap-2 bg-secondary px-4 py-2 text-[13px] text-muted-foreground"
+        >
+          <Eye className="size-4 shrink-0" aria-hidden />
+          보기 전용 링크로 보고 있어요. 내용을 바꿀 수 없어요.
+        </p>
+      )}
 
       {!project ? (
         <main className="space-y-3 px-4 pt-3 pb-6">
@@ -138,6 +156,7 @@ export function MainPage() {
               fetching={query.isFetching}
               onShare={() => setShareOpen(true)}
               onRetry={() => void query.refetch()}
+              readOnly={!canEdit}
             />
             <SummaryCard ref={summaryRef} summary={summary!} />
             <TimelineCard
@@ -172,7 +191,12 @@ export function MainPage() {
         </BottomBar>
       )}
 
-      {code && <ShareSheet open={shareOpen} onOpenChange={setShareOpen} code={code} />}
+      {code && canEdit && <ShareSheet open={shareOpen} onOpenChange={setShareOpen} code={code} />}
+      {project && <ProjectInfoSheet open={infoOpen} onOpenChange={setInfoOpen} project={project} />}
+      {project && canEdit && (
+        <ProcessEditSheet open={processesOpen} onOpenChange={setProcessesOpen} project={project} />
+      )}
+      {canEdit && <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} />}
       <ConfirmDialog
         open={leaveOpen}
         onOpenChange={setLeaveOpen}

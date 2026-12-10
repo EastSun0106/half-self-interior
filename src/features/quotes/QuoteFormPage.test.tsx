@@ -113,7 +113,7 @@ describe('P6 견적 등록·수정 (M5)', () => {
       select_after_save: false,
     });
     expect(args.p_items).toEqual([
-      { name: '합지벽지', amount: 1_800_000, is_checked: true, sort_order: 0, memo: '' },
+      { name: '합지벽지', amount: 1_800_000, is_checked: true, sort_order: 0, memo: '', group_name: null },
     ]);
     expect(await screen.findByText('견적을 저장했어요')).toBeInTheDocument();
   });

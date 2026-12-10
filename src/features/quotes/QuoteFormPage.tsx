@@ -27,11 +27,21 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAccess } from '@/features/access/accessContext';
 import type { ProcessDetail, ProjectDetail, QuoteDetail } from '@/features/project/api';
 import { projectQueryKey, useProject } from '@/features/project/useProject';
-import { fetchQuoteUpdatedAt, saveQuote, toSaveQuoteArgs } from '@/features/quotes/api';
+import { diffQuote } from '@/features/history/diff';
+import { useChangeLog } from '@/features/history/useChangeLog';
+import { fetchQuoteUpdatedAt, saveQuote, toQuoteDraft, toSaveQuoteArgs } from '@/features/quotes/api';
 import { calcQuote } from '@/features/quotes/calc';
 import { ItemsEditor } from '@/features/quotes/ItemsEditor';
 import type { QuoteFormLocationState } from '@/features/quotes/navigation';
-import { newQuoteForm, quoteFormSchema, quoteToForm, type QuoteFormValues } from '@/features/quotes/schemas';
+import {
+  BATHROOM_KEY,
+  BATHROOM_PREFIX,
+  defaultGroups,
+  newQuoteForm,
+  quoteFormSchema,
+  quoteToForm,
+  type QuoteFormValues,
+} from '@/features/quotes/schemas';
 import { useDeleteQuote } from '@/features/quotes/useQuoteActions';
 import { VatCheckbox } from '@/features/quotes/VatCheckbox';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
@@ -83,6 +93,7 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { client, code } = useAccess();
+  const log = useChangeLog();
   const isDesktop = useIsDesktop();
   const isEdit = quote !== undefined;
   const detailPath = `/process/${process.id}`;
@@ -93,12 +104,17 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
   // 화면을 연 시점의 서버 updated_at(동시 수정 감지)
   const [loadedAt] = useState(quote?.updated_at ?? null);
 
+  // 욕실 견적: 욕실 개수만큼 욕실1~욕실n 묶음으로 나눠 입력
+  const groupPrefix = process.key === BATHROOM_KEY ? BATHROOM_PREFIX : undefined;
   const form = useForm<QuoteFormValues>({
     resolver: zodResolver(quoteFormSchema),
     mode: 'onTouched',
     defaultValues: quote
       ? quoteToForm(quote, process.key, process.selected_quote_id === quote.id)
-      : newQuoteForm(process.selected_quote_id !== null),
+      : newQuoteForm(
+          process.selected_quote_id !== null,
+          groupPrefix ? defaultGroups(groupPrefix, Math.max(1, project.bathroom_count)) : [],
+        ),
   });
   const { register, control, handleSubmit, formState } = form;
 
@@ -110,11 +126,29 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
   const leaving = useRef(false);
 
   const save = useMutation({
-    mutationFn: (values: QuoteFormValues) =>
-      saveQuote(
-        client,
-        toSaveQuoteArgs(values, { projectId: project.id, processId: process.id, quoteId: quote?.id }),
-      ),
+    mutationFn: async (values: QuoteFormValues) => {
+      const args = toSaveQuoteArgs(values, {
+        projectId: project.id,
+        processId: process.id,
+        quoteId: quote?.id,
+      });
+      const savedId = await saveQuote(client, args);
+      // 수정이력: 바뀐 칸·항목 + (저장 후 메인 표시로 바뀌었으면) 선택 변경
+      const entries = diffQuote(process.name, quote, toQuoteDraft(args));
+      if (values.selectAfterSave && process.selected_quote_id !== savedId) {
+        const prev = process.quotes.find((q) => q.id === process.selected_quote_id)?.company_name ?? '없음';
+        entries.push({
+          menu: '견적 선택',
+          action: '수정',
+          target: process.name,
+          field: '메인 표시 견적',
+          oldValue: prev,
+          newValue: args.p_quote.company_name,
+        });
+      }
+      await log(project.id, entries);
+      return savedId;
+    },
     onSuccess: async () => {
       saved.current = true;
       await queryClient.invalidateQueries({ queryKey: projectQueryKey(code) });
@@ -251,7 +285,7 @@ function QuoteForm({ project, process, quote }: QuoteFormProps) {
     </div>
   );
 
-  const items = <ItemsEditor processKey={process.key} processName={process.name} />;
+  const items = <ItemsEditor processKey={process.key} processName={process.name} groupPrefix={groupPrefix} />;
 
   return (
     <FormProvider {...form}>

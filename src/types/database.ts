@@ -1,4 +1,4 @@
-// Supabase 데이터베이스 타입(0001_init.sql 기준 수동 작성).
+// Supabase 데이터베이스 타입(0001_init.sql + 0002_collab.sql 기준 수동 작성).
 // 사용자 로그인이 가능해지면 `supabase gen types typescript`로 생성한 파일로 교체한다(12장).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -71,6 +71,33 @@ export type QuoteItemRow = {
   is_checked: boolean;
   sort_order: number;
   memo: string | null;
+  /** 항목 묶음(욕실1·욕실2…). 없으면 null */
+  group_name: string | null;
+  created_at: string;
+};
+
+/** 공유코드 권한: edit(수정 가능) | view(보기 전용 링크) */
+export type AccessRole = 'edit' | 'view';
+
+export type ProjectMemberRow = {
+  id: string;
+  project_id: string;
+  nickname: string;
+  created_at: string;
+};
+
+export type ChangeAction = '등록' | '수정' | '삭제';
+
+export type ChangeLogRow = {
+  id: string;
+  project_id: string;
+  actor: string;
+  menu: string;
+  action: ChangeAction;
+  target: string | null;
+  field: string | null;
+  old_value: string | null;
+  new_value: string | null;
   created_at: string;
 };
 
@@ -113,16 +140,23 @@ export type Database = {
       >;
       quote_items: Table<
         QuoteItemRow,
-        Optional<QuoteItemRow, 'id' | 'is_checked' | 'sort_order' | 'memo' | 'created_at'>
+        Optional<QuoteItemRow, 'id' | 'is_checked' | 'sort_order' | 'memo' | 'group_name' | 'created_at'>
+      >;
+      project_members: Table<ProjectMemberRow, Optional<ProjectMemberRow, 'id' | 'created_at'>>;
+      change_logs: Table<
+        ChangeLogRow,
+        Optional<ChangeLogRow, 'id' | 'target' | 'field' | 'old_value' | 'new_value' | 'created_at'>
       >;
     };
     Views: Record<string, never>;
     Functions: {
       create_project: {
-        Args: { p_project: Json; p_processes: Json };
+        Args: { p_project: Json; p_processes: Json; p_nickname?: string };
         Returns: { project_id: string; share_code: string }[];
       };
       verify_share_code: { Args: { p_code: string }; Returns: boolean };
+      share_code_role: { Args: { p_code: string }; Returns: AccessRole | null };
+      get_view_code: { Args: Record<string, never>; Returns: string };
       save_quote: { Args: { p_quote: Json; p_items: Json }; Returns: string };
       apply_schedule: { Args: { p_rows: Json }; Returns: number };
     };

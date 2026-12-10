@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 
-import { verifyShareCode } from '@/features/access/api';
+import { checkShareCode } from '@/features/access/api';
 import { useAccess, type StartLocationState } from '@/features/access/accessContext';
 import { isValidCode, normalizeCode } from '@/lib/shareCode';
 import { notifyError } from '@/lib/toast';
@@ -33,10 +33,10 @@ export function JoinPage() {
       return;
     }
 
-    verifyShareCode(client, code)
-      .then((ok) => {
-        if (!ok) return toStart({ error: 'notFound' });
-        setCode(code);
+    checkShareCode(client, code)
+      .then((role) => {
+        if (!role) return toStart({ error: 'notFound' });
+        setCode(code, role);
         navigate('/', { replace: true });
       })
       .catch(() => {

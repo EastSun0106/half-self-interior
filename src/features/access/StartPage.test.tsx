@@ -46,13 +46,13 @@ describe('P1 /start (M2)', () => {
 
   it('잘못된 코드: 오류 문구, 입력값 유지, 이동하지 않음', async () => {
     const user = userEvent.setup();
-    const rpc = rpcResult(false);
+    const rpc = rpcResult(null);
     const { router } = renderApp('/start', rpc);
     const input = await screen.findByLabelText('공유코드로 참여');
     await user.type(input, 'ZZZZ9999{Enter}');
 
     expect(await screen.findByText('코드를 찾을 수 없어요. 다시 확인해 주세요.')).toBeInTheDocument();
-    expect(rpc).toHaveBeenCalledWith('verify_share_code', { p_code: 'ZZZZ9999' });
+    expect(rpc).toHaveBeenCalledWith('share_code_role', { p_code: 'ZZZZ9999' });
     expect(input).toHaveValue('ZZZZ-9999');
     expect(router.state.location.pathname).toBe('/start');
     expect(window.localStorage.getItem(ACTIVE_CODE_KEY)).toBeNull();
@@ -60,7 +60,7 @@ describe('P1 /start (M2)', () => {
 
   it('올바른 코드: 저장하고 메인으로 이동, 최근 목록에 추가, 헤더에 코드가 실린다', async () => {
     const user = userEvent.setup();
-    const { router, headers } = renderApp('/start', rpcResult(true));
+    const { router, headers } = renderApp('/start', rpcResult('edit'));
     await user.type(await screen.findByLabelText('공유코드로 참여'), 'np23-uuwz');
     await user.click(screen.getByRole('button', { name: '참여하기' }));
 
@@ -89,7 +89,7 @@ describe('P1 /start (M2)', () => {
     touchRecent('AAAA2222', { apartmentName: '한빛아파트', areaPyeong: 32 }, new Date(2027, 0, 1));
     touchRecent('BBBB3333', {}, new Date(2027, 0, 2));
     const user = userEvent.setup();
-    const { router } = renderApp('/start', rpcResult(true));
+    const { router } = renderApp('/start', rpcResult('edit'));
 
     const list = await screen.findByRole('list', { name: '최근 견적서' });
     const items = within(list).getAllByRole('listitem');

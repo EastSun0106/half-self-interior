@@ -18,11 +18,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
 import { useAccess } from '@/features/access/accessContext';
+import { processDeleted, processMemoEdited } from '@/features/history/diff';
+import { useChangeLog } from '@/features/history/useChangeLog';
 import { deleteProcess, updateProcessMemo } from '@/features/project/api';
 import { projectQueryKey, useProject } from '@/features/project/useProject';
 import { CompareTable } from '@/features/quotes/CompareTable';
 import { compareRows, vatHints } from '@/features/quotes/compare';
 import { QuoteCard } from '@/features/quotes/QuoteCard';
+import { QuoteViewSheet } from '@/features/quotes/QuoteViewSheet';
 import { FROM_DETAIL } from '@/features/quotes/navigation';
 import { useDeleteQuote, useSelectQuote } from '@/features/quotes/useQuoteActions';
 import { predecessorNames } from '@/features/quotes/predecessors';
@@ -35,7 +38,8 @@ export function ProcessDetailPage() {
   const { processId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { client, code } = useAccess();
+  const { client, code, canEdit } = useAccess();
+  const log = useChangeLog();
   const query = useProject();
   const project = query.data;
   const process = project?.project_processes.find((p) => p.id === processId);
@@ -46,9 +50,13 @@ export function ProcessDetailPage() {
   const [memoOpen, setMemoOpen] = useState(false);
   const [memo, setMemo] = useState('');
   const [deleteProcessOpen, setDeleteProcessOpen] = useState(false);
+  const [viewingId, setViewingId] = useState<string | null>(null);
 
   const saveMemo = useMutation({
-    mutationFn: () => updateProcessMemo(client, processId!, memo),
+    mutationFn: async () => {
+      await updateProcessMemo(client, processId!, memo);
+      if (project && process) await log(project.id, processMemoEdited(process, memo));
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: projectQueryKey(code) });
       setMemoOpen(false);
@@ -57,7 +65,10 @@ export function ProcessDetailPage() {
     onError: () => notifyError('저장하지 못했어요'),
   });
   const removeProcess = useMutation({
-    mutationFn: () => deleteProcess(client, processId!),
+    mutationFn: async () => {
+      await deleteProcess(client, processId!);
+      if (project && process) await log(project.id, processDeleted(process));
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: projectQueryKey(code) });
       notify('공정을 삭제했어요');
@@ -66,11 +77,14 @@ export function ProcessDetailPage() {
     onError: () => notifyError('삭제하지 못했어요'),
   });
 
-  // 최신순
-  const quotes = useMemo(
-    () => [...(process?.quotes ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)),
-    [process],
-  );
+  // 선택된 견적이 맨 위, 나머지는 등록일시 최신순
+  const quotes = useMemo(() => {
+    const selectedId = process?.selected_quote_id;
+    return [...(process?.quotes ?? [])].sort(
+      (a, b) =>
+        Number(b.id === selectedId) - Number(a.id === selectedId) || b.created_at.localeCompare(a.created_at),
+    );
+  }, [process]);
   const rows = useMemo(() => compareRows(quotes), [quotes]);
   const hints = useMemo(() => vatHints(rows), [rows]);
 
@@ -102,7 +116,9 @@ export function ProcessDetailPage() {
   const start = parseDate(process.default_start)!;
   const end = parseDate(process.default_end)!;
 
-  const menu = (
+  const viewing = viewingId ? (process.quotes.find((q) => q.id === viewingId) ?? null) : null;
+
+  const menu = canEdit && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="icon" aria-label="더보기">
@@ -146,7 +162,11 @@ export function ProcessDetailPage() {
           <EmptyState
             icon={FileText}
             message="아직 등록한 견적이 없어요"
-            action={<Button onClick={() => navigate(newQuotePath, { state: FROM_DETAIL })}>견적 등록</Button>}
+            action={
+              canEdit && (
+                <Button onClick={() => navigate(newQuotePath, { state: FROM_DETAIL })}>견적 등록</Button>
+              )
+            }
           />
         ) : (
           <>
@@ -160,6 +180,8 @@ export function ProcessDetailPage() {
                   onUnselect={() => select.mutate({ processId: process.id, quoteId: null })}
                   onEdit={() => navigate(`/process/${process.id}/quotes/${q.id}`, { state: FROM_DETAIL })}
                   onDelete={() => setDeleteTarget({ id: q.id, itemCount: q.quote_items.length })}
+                  onView={() => setViewingId(q.id)}
+                  canEdit={canEdit}
                 />
               ))}
             </section>
@@ -168,7 +190,7 @@ export function ProcessDetailPage() {
         )}
       </main>
 
-      {quotes.length > 0 && (
+      {canEdit && quotes.length > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto flex max-w-[720px] justify-end px-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
           <Button
             variant="fab"
@@ -181,6 +203,11 @@ export function ProcessDetailPage() {
         </div>
       )}
 
+      <QuoteViewSheet
+        quote={viewing}
+        processName={process.name}
+        onOpenChange={(open) => !open && setViewingId(null)}
+      />
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

@@ -1,6 +1,8 @@
 import { CalendarDays, ChevronRight, Phone, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 
+import { useAccess } from '@/features/access/accessContext';
+
 import { Card } from '@/components/app/Card';
 import { ScheduleTag } from '@/components/app/ScheduleTag';
 import { StatusBadge } from '@/components/app/StatusBadge';
@@ -19,6 +21,7 @@ type ProcessCardProps = { view: ProcessView; highlighted?: boolean };
  */
 export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
   const navigate = useNavigate();
+  const { canEdit } = useAccess();
   const { process, status, quoteCount, selected, amounts, schedule } = view;
   const start = parseDate(schedule.start)!;
   const end = parseDate(schedule.end)!;
@@ -77,7 +80,10 @@ export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
       </div>
 
       <div className="mt-3 border-t pt-3">
-        {status === 'none' && (
+        {status === 'none' && !canEdit && (
+          <p className="text-[14px] text-muted-foreground">아직 등록한 견적이 없어요</p>
+        )}
+        {status === 'none' && canEdit && (
           <Button
             variant="outline"
             className="relative z-10 w-full"
@@ -89,7 +95,7 @@ export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
         )}
         {status === 'pending' && (
           <div className="flex items-center justify-between text-[14px] text-muted-foreground">
-            견적을 골라 주세요
+            {canEdit ? '견적을 골라 주세요' : '업체 견적 보기'}
             <ChevronRight className="size-5" aria-hidden />
           </div>
         )}

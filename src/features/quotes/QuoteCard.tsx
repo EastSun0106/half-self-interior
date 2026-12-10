@@ -13,6 +13,7 @@ import { quoteAmounts } from '@/features/main/summary';
 import type { QuoteDetail } from '@/features/project/api';
 import { parseDate } from '@/lib/dates';
 import { formatDateRange, formatMoney, formatNumber, formatShortDate, telHref } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 type QuoteCardProps = {
   quote: QuoteDetail;
@@ -21,6 +22,10 @@ type QuoteCardProps = {
   onUnselect: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  /** 읽기 전용 보기 시트 열기 */
+  onView: () => void;
+  /** false면(보기 전용 링크) 선택·수정·삭제를 숨기고 [보기]만 */
+  canEdit?: boolean;
 };
 
 /** 일정 표시: 둘 다 / 하나만 / 없음 */
@@ -34,7 +39,16 @@ function dateText(quote: QuoteDetail) {
 }
 
 /** P5 견적 카드(5.5 2번) */
-export function QuoteCard({ quote, selected, onSelect, onUnselect, onEdit, onDelete }: QuoteCardProps) {
+export function QuoteCard({
+  quote,
+  selected,
+  onSelect,
+  onUnselect,
+  onEdit,
+  onDelete,
+  onView,
+  canEdit = true,
+}: QuoteCardProps) {
   const a = quoteAmounts(quote);
   const itemCount = quote.quote_items.length;
 
@@ -44,23 +58,25 @@ export function QuoteCard({ quote, selected, onSelect, onUnselect, onEdit, onDel
         <h2 className="min-w-0 truncate pt-1 text-[17px] font-semibold">{quote.company_name}</h2>
         <div className="flex shrink-0 items-center gap-1">
           {selected && <span className="badge-status badge-selected">메인에 표시 중</span>}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="icon"
-                className="-my-1.5 -mr-2"
-                aria-label={`${quote.company_name} 견적 더보기`}
-              >
-                <MoreVertical className="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onEdit}>수정</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                삭제
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="icon"
+                  className="-my-1.5 -mr-2"
+                  aria-label={`${quote.company_name} 견적 더보기`}
+                >
+                  <MoreVertical className="size-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={onEdit}>수정</DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                  삭제
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </div>
 
@@ -100,16 +116,18 @@ export function QuoteCard({ quote, selected, onSelect, onUnselect, onEdit, onDel
             ? `체크 합계(공급가) ${formatNumber(a.checkedSubtotal)} + 부가세 10% ${formatNumber(a.vat)}`
             : `체크 합계 ${formatNumber(a.checkedSubtotal)} · 전체 ${formatNumber(a.allSubtotal)}`}
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {selected ? (
-            <Button variant="outline" onClick={onUnselect}>
-              선택 해제
-            </Button>
-          ) : (
-            <Button onClick={onSelect}>이 견적 선택</Button>
-          )}
-          <Button variant="outline" onClick={onEdit}>
-            수정
+        <div className={cn('mt-3 grid gap-2', canEdit ? 'grid-cols-2' : 'grid-cols-1')}>
+          {canEdit &&
+            (selected ? (
+              <Button variant="outline" onClick={onUnselect}>
+                선택 해제
+              </Button>
+            ) : (
+              <Button onClick={onSelect}>이 견적 선택</Button>
+            ))}
+          {/* 단순 조회. 수정은 더보기 메뉴에서만 */}
+          <Button variant="outline" onClick={onView} aria-label={`${quote.company_name} 견적 보기`}>
+            보기
           </Button>
         </div>
       </div>

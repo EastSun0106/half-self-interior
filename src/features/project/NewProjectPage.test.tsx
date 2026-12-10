@@ -10,6 +10,7 @@ const created = () =>
   vi.fn().mockResolvedValue({ data: [{ project_id: 'p-1', share_code: 'NP23UUWZ' }], error: null });
 
 async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText(/내 닉네임/), '엄마');
   await user.type(screen.getByLabelText('아파트명'), '한빛아파트');
   await user.type(screen.getByLabelText(/평형/), '32');
   await user.type(screen.getByLabelText(/착공일/), '2027-03-08');
@@ -25,8 +26,10 @@ describe('P3 /new (M3)', () => {
     renderApp('/new', rpc);
     await user.click((await screen.findAllByRole('button', { name: '견적서 만들기' }))[0]);
 
-    const area = screen.getByLabelText(/평형/);
-    await waitFor(() => expect(area).toHaveFocus());
+    // 닉네임이 맨 위라 먼저 포커스·안내한다
+    const nickname = screen.getByLabelText(/내 닉네임/);
+    await waitFor(() => expect(nickname).toHaveFocus());
+    expect(screen.getByText('닉네임을 입력해 주세요')).toBeInTheDocument();
     expect(screen.getByText('평형을 5~150 사이 숫자로 입력해 주세요')).toBeInTheDocument();
     expect(screen.getByText('착공일을 선택해 주세요')).toBeInTheDocument();
     expect(screen.getByText('공정을 하나 이상 골라 주세요')).toBeInTheDocument();
@@ -98,6 +101,7 @@ describe('P3 /new (M3)', () => {
 
     const [name, args] = rpc.mock.calls[0];
     expect(name).toBe('create_project');
+    expect(args.p_nickname).toBe('엄마');
     expect(args.p_project).toMatchObject({
       apartment_name: '한빛아파트',
       area_pyeong: 32,

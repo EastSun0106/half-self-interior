@@ -3,6 +3,7 @@ import { Copy, Share2 } from 'lucide-react';
 
 import { ResponsiveSheet } from '@/components/app/ResponsiveSheet';
 import { Button } from '@/components/ui/button';
+import { ViewLinkButton } from '@/features/access/ViewLinkButton';
 import { copyText, shareOrCopy } from '@/lib/clipboard';
 import { formatCode, shareLinkFor } from '@/lib/shareCode';
 import { notify } from '@/lib/toast';
@@ -29,7 +30,7 @@ export function ShareSheet({ open, onOpenChange, code }: ShareSheetProps) {
       <div className="money rounded-md bg-secondary py-4 text-center text-[28px] font-bold tracking-[0.15em]">
         {formatCode(code)}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 pb-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <Button
           variant="outline"
           onClick={async () => {
@@ -55,6 +56,13 @@ export function ShareSheet({ open, onOpenChange, code }: ShareSheetProps) {
           <Share2 className="size-4" aria-hidden />
           {copied === 'link' ? '복사했어요' : '링크 공유'}
         </Button>
+      </div>
+      <div className="mt-3 border-t pt-4 pb-2">
+        <p className="text-[15px] font-semibold">보기 전용 링크</p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
+          업체·지인 등 제3자에게 보내요. 받는 사람은 견적을 볼 수만 있고 바꿀 수 없어요.
+        </p>
+        <ViewLinkButton className="mt-3 w-full" />
       </div>
     </ResponsiveSheet>
   );

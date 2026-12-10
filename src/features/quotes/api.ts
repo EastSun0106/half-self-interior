@@ -1,6 +1,7 @@
 // 업체 견적 데이터 접근(12장 쓰기 표)
 import type { ProjectClient } from '@/features/access/supabase';
-import { itemName, type QuoteFormValues } from '@/features/quotes/schemas';
+import type { QuoteDraft } from '@/features/history/diff';
+import { itemName, orderByGroup, type QuoteFormValues } from '@/features/quotes/schemas';
 import { parseAmount } from '@/lib/format';
 
 /** save_quote 인자(검증을 통과한 폼 값) */
@@ -24,12 +25,13 @@ export function toSaveQuoteArgs(
       memo: form.memo.trim(),
       select_after_save: form.selectAfterSave,
     },
-    p_items: form.items.map((item, i) => ({
+    p_items: orderByGroup(form.items).map((item, i) => ({
       name: itemName(item),
       amount: parseAmount(item.amount) ?? 0,
       is_checked: item.isChecked,
       sort_order: i,
       memo: item.memo.trim(),
+      group_name: item.group === '' ? null : item.group,
     })),
   };
 }
@@ -62,4 +64,26 @@ export async function setSelectedQuote(client: ProjectClient, processId: string,
 export async function deleteQuote(client: ProjectClient, quoteId: string) {
   const { error } = await client.from('quotes').delete().eq('id', quoteId);
   if (error) throw new Error(error.message);
+}
+
+/** 이력 비교용 값(save_quote 인자 → QuoteDraft) */
+export function toQuoteDraft(args: ReturnType<typeof toSaveQuoteArgs>): QuoteDraft {
+  const q = args.p_quote;
+  return {
+    company_name: q.company_name,
+    worker_name: q.worker_name,
+    phone: q.phone,
+    start_date: q.start_date,
+    end_date: q.end_date,
+    vat_excluded: q.vat_excluded,
+    quote_date: q.quote_date,
+    memo: q.memo,
+    items: args.p_items.map((i) => ({
+      name: i.name,
+      group_name: i.group_name,
+      amount: i.amount,
+      is_checked: i.is_checked,
+      memo: i.memo,
+    })),
+  };
 }

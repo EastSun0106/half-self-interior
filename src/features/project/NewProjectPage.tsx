@@ -7,9 +7,11 @@ import { useNavigate } from 'react-router';
 import { AppBar } from '@/components/app/AppBar';
 import { BottomBar, BottomBarSpacer } from '@/components/app/BottomBar';
 import { Field } from '@/components/app/Field';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAccess } from '@/features/access/accessContext';
-import { touchRecent } from '@/features/access/storage';
+import { setNickname as saveNickname, touchRecent } from '@/features/access/storage';
+import { NICKNAME_MAX, nicknameError } from '@/features/access/api';
 import { createProject } from '@/features/project/api';
 import { BasicInfoFields } from '@/features/project/BasicInfoFields';
 import { ExtraInfoSection } from '@/features/project/ExtraInfoFields';
@@ -56,11 +58,16 @@ export function NewProjectPage() {
   const { client, setCode } = useAccess();
   const [extraOpen, setExtraOpen] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
+  // 만든 사람 닉네임(견적서 폼과 별도로 관리: 설정의 기본 정보 수정에는 없음)
+  const [nickname, setNicknameValue] = useState('');
+  const [nicknameMsg, setNicknameMsg] = useState<string | null>(null);
 
   const methods = useForm<ProjectFormInput, unknown, ProjectFormOutput>({
     resolver: zodResolver(projectFormSchema),
     defaultValues: defaultProjectForm,
     mode: 'onTouched',
+    // 첫 오류 포커스는 onInvalid가 직접 한다(맨 위 닉네임 칸이 폼 밖 상태라 RHF가 모름)
+    shouldFocusError: false,
   });
   const {
     control,
@@ -85,11 +92,12 @@ export function NewProjectPage() {
   const mutation = useMutation({
     mutationFn: async (form: ProjectFormOutput) => {
       const input = scheduleInputFromForm(form)!;
-      return createProject(client, form, computeSchedule(input));
+      return createProject(client, form, computeSchedule(input), nickname);
     },
     onSuccess: ({ shareCode }, form) => {
-      // 코드를 바로 저장해 두어 모달에서 창을 닫아도 다시 들어올 수 있게 한다
-      setCode(shareCode);
+      // 코드를 바로 저장해 두어 모달에서 창을 닫아도 다시 들어올 수 있게 한다(닉네임 먼저)
+      saveNickname(shareCode, nickname.trim());
+      setCode(shareCode, 'edit');
       touchRecent(shareCode, { apartmentName: form.apartmentName || null, areaPyeong: form.areaPyeong });
       setCreatedCode(shareCode);
     },
@@ -112,7 +120,26 @@ export function NewProjectPage() {
     }
   };
 
-  const onSubmit = handleSubmit((form) => mutation.mutate(form), onInvalid);
+  const nicknameInvalid = () => {
+    const msg = nicknameError(nickname);
+    setNicknameMsg(msg);
+    if (msg) {
+      const el = document.querySelector<HTMLElement>('[data-field="creator-nickname"]');
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.focus({ preventScroll: true });
+    }
+    return msg !== null;
+  };
+  const onSubmit = handleSubmit(
+    (form) => {
+      if (nicknameInvalid()) return;
+      mutation.mutate(form);
+    },
+    (errs) => {
+      // 닉네임이 맨 위라 먼저 안내한다
+      if (!nicknameInvalid()) onInvalid(errs);
+    },
+  );
   const submitLabel = mutation.isPending ? '만들고 있어요' : '견적서 만들기';
   const processCount = values.selectedKeys.length + values.customProcesses.length;
 
@@ -121,6 +148,27 @@ export function NewProjectPage() {
       <AppBar title="새 견적서" />
       <form onSubmit={onSubmit} noValidate className="px-4 pt-4 pb-6 lg:grid lg:grid-cols-[3fr_2fr] lg:gap-6">
         <div className="space-y-4">
+          <Field
+            label="내 닉네임"
+            required
+            error={nicknameMsg ?? undefined}
+            help="수정이력에 이 이름으로 남아요. 이 견적서 안에서 겹치지 않아야 해요."
+          >
+            {(p) => (
+              <Input
+                {...p}
+                data-field="creator-nickname"
+                value={nickname}
+                onChange={(e) => {
+                  setNicknameValue(e.target.value);
+                  setNicknameMsg(null);
+                }}
+                maxLength={NICKNAME_MAX}
+                autoComplete="nickname"
+                placeholder="예: 엄마, 동일"
+              />
+            )}
+          </Field>
           <BasicInfoFields />
 
           <Controller

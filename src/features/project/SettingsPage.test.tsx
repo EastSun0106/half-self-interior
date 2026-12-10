@@ -27,20 +27,42 @@ describe('P7 설정 (M6)', () => {
     expect(screen.getByText('준비 중')).toBeInTheDocument();
   });
 
-  it('메인 더보기 "견적서 정보 수정" → 시트가 열린 채로 진입', async () => {
+  it('메인 더보기 "기본 정보 보기": 메인에서 보기 → [수정]/[취소] 토글 → 닫으면 메인에 그대로', async () => {
     const user = userEvent.setup();
     const { router } = renderApp('/', backend());
     await user.click(await screen.findByRole('button', { name: '더보기' }));
-    await user.click(await screen.findByRole('menuitem', { name: '견적서 정보 수정' }));
+    await user.click(await screen.findByRole('menuitem', { name: '기본 정보 보기' }));
+    const view = await screen.findByRole('dialog', { name: '기본 정보 보기' });
+    expect(within(view).getByText(/^32평/)).toBeInTheDocument();
+    expect(within(view).queryByLabelText(/평형/)).not.toBeInTheDocument(); // 읽기 전용
+    await user.click(within(view).getByRole('button', { name: '수정' }));
+    const edit = await screen.findByRole('dialog', { name: '기본 정보 수정' });
+    expect(within(edit).getByLabelText(/평형/)).toHaveValue('32');
+    await user.click(within(edit).getByRole('button', { name: '취소' }));
+    expect(await screen.findByRole('dialog', { name: '기본 정보 보기' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe('/'); // 설정으로 넘어가지 않는다
+  });
+
+  it('메인 더보기 "설정" → 설정 화면', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/', backend());
+    await user.click(await screen.findByRole('button', { name: '더보기' }));
+    await user.click(await screen.findByRole('menuitem', { name: '설정' }));
     expect(router.state.location.pathname).toBe('/settings');
-    expect(await screen.findByRole('dialog', { name: '기본 정보 수정' })).toBeInTheDocument();
   });
 
   it('기본 정보: 착공일을 바꾸면 안내 → 저장 시 update + apply_schedule', async () => {
     const user = userEvent.setup();
     const b = backend();
     renderApp('/settings', b);
-    await user.click(await screen.findByRole('button', { name: /기본 정보 수정/ }));
+    await user.click(await screen.findByRole('button', { name: /^기본 정보/ }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: '기본 정보 보기' })).getByRole('button', {
+        name: '수정',
+      }),
+    );
     const sheet = await screen.findByRole('dialog', { name: '기본 정보 수정' });
     expect(within(sheet).getByLabelText(/평형/)).toHaveValue('32');
     expect(within(sheet).queryByText(/표준 일정을 다시 계산해요/)).not.toBeInTheDocument();

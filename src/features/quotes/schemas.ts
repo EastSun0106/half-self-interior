@@ -28,6 +28,8 @@ export const quoteItemSchema = z
     amount: z.string(),
     isChecked: z.boolean(),
     memo: z.string().max(200, '200자 이내로 입력해 주세요'),
+    /** 묶음 이름(욕실1·욕실2…). 묶음이 없으면 '' */
+    group: z.string(),
   })
   .superRefine((item, ctx) => {
     if (item.choice === '') ctx.addIssue({ code: 'custom', path: ['choice'], message: QUOTE_MSG.pickItem });
@@ -65,21 +67,72 @@ export const quoteFormSchema = z
 export type QuoteFormValues = z.input<typeof quoteFormSchema>;
 export type QuoteItemValues = QuoteFormValues['items'][number];
 
-export const emptyItem = (): QuoteItemValues => ({
+export const emptyItem = (group = ''): QuoteItemValues => ({
   choice: '',
   customName: '',
   amount: '',
   isChecked: true,
   memo: '',
+  group,
 });
+
+// ---------------------------------------------------------------------
+// 항목 묶음(욕실 견적): 욕실1 · 욕실2 … 욕실n
+// ---------------------------------------------------------------------
+
+/** 욕실 공정 key와 묶음 이름 앞부분 */
+export const BATHROOM_KEY = 'bathroom';
+export const BATHROOM_PREFIX = '욕실';
+
+/** 욕실 개수만큼 기본 묶음 이름 */
+export function defaultGroups(prefix: string, count: number): string[] {
+  return Array.from({ length: Math.max(0, count) }, (_, i) => `${prefix}${i + 1}`);
+}
+
+/** 항목에 나오는 묶음 이름(처음 나온 순서, 묶음 없는 항목 제외) */
+export function groupOrder(items: Pick<QuoteItemValues, 'group'>[]): string[] {
+  return [...new Set(items.map((i) => i.group).filter((g) => g !== ''))];
+}
+
+/** 새 묶음 이름: 비어 있는 가장 작은 번호(욕실2를 지웠다면 다시 욕실2) */
+export function nextGroupName(prefix: string, existing: readonly string[]): string {
+  let n = 1;
+  while (existing.includes(`${prefix}${n}`)) n += 1;
+  return `${prefix}${n}`;
+}
+
+/** 무언가 입력한 항목인지(복사·삭제 전 확인용) */
+export function isFilledItem(item: QuoteItemValues): boolean {
+  return item.choice !== '' || item.amount.trim() !== '' || item.memo.trim() !== '';
+}
+
+/** to 묶음의 항목을 from 묶음 항목 복사본으로 바꾼다(위치는 to 묶음 자리 그대로) */
+export function copyGroupItems(items: QuoteItemValues[], from: string, to: string): QuoteItemValues[] {
+  const copies = items.filter((i) => i.group === from).map((i) => ({ ...i, group: to }));
+  const at = items.findIndex((i) => i.group === to);
+  const rest = items.filter((i) => i.group !== to);
+  if (at === -1) return [...rest, ...copies];
+  // to 묶음 앞에 있던 항목 수 = 삽입 위치
+  const before = items.slice(0, at).filter((i) => i.group !== to).length;
+  return [...rest.slice(0, before), ...copies, ...rest.slice(before)];
+}
+
+/** 저장 순서: 묶음끼리 모으고(처음 나온 순서) 묶음 없는 항목은 맨 뒤 */
+export function orderByGroup<T extends Pick<QuoteItemValues, 'group'>>(items: T[]): T[] {
+  const order = groupOrder(items);
+  return [
+    ...order.flatMap((g) => items.filter((i) => i.group === g)),
+    ...items.filter((i) => i.group === ''),
+  ];
+}
 
 /** 항목의 저장 이름 */
 export function itemName(item: Pick<QuoteItemValues, 'choice' | 'customName'>): string {
   return item.choice === CUSTOM_OPTION ? item.customName.trim() : item.choice;
 }
 
-/** 신규 견적 기본값. 선택 견적이 없는 공정이면 "메인에 표시" 기본 체크 */
-export function newQuoteForm(hasSelected: boolean): QuoteFormValues {
+/** 신규 견적 기본값. 선택 견적이 없는 공정이면 "메인에 표시" 기본 체크. groups가 있으면 묶음마다 빈 항목 1개 */
+export function newQuoteForm(hasSelected: boolean, groups: readonly string[] = []): QuoteFormValues {
   return {
     companyName: '',
     workerName: '',
@@ -89,7 +142,7 @@ export function newQuoteForm(hasSelected: boolean): QuoteFormValues {
     vatExcluded: false,
     quoteDate: '',
     memo: '',
-    items: [emptyItem()],
+    items: groups.length > 0 ? groups.map((g) => emptyItem(g)) : [emptyItem()],
     selectAfterSave: !hasSelected,
   };
 }
@@ -113,6 +166,7 @@ export function quoteToForm(quote: QuoteDetail, processKey: string, isSelected: 
         amount: formatNumber(i.amount),
         isChecked: i.is_checked,
         memo: i.memo ?? '',
+        group: i.group_name ?? '',
       };
     }),
     selectAfterSave: isSelected,

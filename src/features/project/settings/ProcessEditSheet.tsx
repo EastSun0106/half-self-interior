@@ -22,6 +22,7 @@ import {
 } from '@/features/project/api';
 import { validateCustomName } from '@/features/project/schemas';
 import { CYCLE_MESSAGE, useProjectWrite } from '@/features/project/settings/useProjectWrite';
+import { customProcessEdited, processDeleted, processesAdded } from '@/features/history/diff';
 import { predecessorNames } from '@/features/quotes/predecessors';
 import { CATALOG, type CatalogKey } from '@/features/timeline/catalog';
 import {
@@ -43,6 +44,13 @@ export function ProcessEditSheet({ open, onOpenChange, project }: SheetProps) {
   const remove = useProjectWrite((client, id: string) => deleteProcess(client, id), {
     success: '공정을 삭제했어요',
     onDone: () => setDeleting(null),
+    history: {
+      projectId: project.id,
+      entries: (id) => {
+        const target = project.project_processes.find((p) => p.id === id);
+        return target ? processDeleted(target) : [];
+      },
+    },
   });
 
   return (
@@ -142,7 +150,18 @@ function AddProcessBody({ project, onDone }: { project: ProjectDetail; onDone: (
   const add = useProjectWrite(
     (client, v: { selectedKeys: CatalogKey[]; customProcesses: CustomProcessInput[] }) =>
       addProcesses(client, v),
-    { success: `공정 ${count}개를 추가했어요`, onDone },
+    {
+      success: `공정 ${count}개를 추가했어요`,
+      onDone,
+      history: {
+        projectId: project.id,
+        entries: (v) =>
+          processesAdded([
+            ...v.selectedKeys.map((k) => CATALOG.find((c) => c.key === k)?.name ?? k),
+            ...v.customProcesses.map((c) => c.name),
+          ]),
+      },
+    },
   );
 
   const addCustom = () => {
@@ -255,7 +274,19 @@ function CustomProcessSheet({
   const save = useProjectWrite(
     (client, v: { name: string; days: number; preds: string[] }) =>
       updateCustomProcess(client, process.id, v),
-    { success: '공정을 수정했어요', onDone: () => onOpenChange(false) },
+    {
+      success: '공정을 수정했어요',
+      onDone: () => onOpenChange(false),
+      history: {
+        projectId: project.id,
+        entries: (v) =>
+          customProcessEdited(
+            process,
+            v,
+            (key) => project.project_processes.find((p) => p.key === key)?.name ?? key,
+          ),
+      },
+    },
   );
 
   const submit = () => {

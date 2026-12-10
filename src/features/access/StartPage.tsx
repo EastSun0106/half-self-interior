@@ -6,7 +6,7 @@ import { Card } from '@/components/app/Card';
 import { SectionTitle } from '@/components/app/SectionTitle';
 import { Button } from '@/components/ui/button';
 import { inputClass } from '@/components/ui/input';
-import { verifyShareCode } from '@/features/access/api';
+import { checkShareCode } from '@/features/access/api';
 import { useAccess, type StartLocationState } from '@/features/access/accessContext';
 import { RecentList } from '@/features/access/RecentList';
 import { getRecent, removeRecent } from '@/features/access/storage';
@@ -54,14 +54,14 @@ export function StartPage() {
     setChecking(true);
     setNotFound(false);
     try {
-      const ok = await verifyShareCode(client, code);
-      if (!ok) {
+      const role = await checkShareCode(client, code);
+      if (!role) {
         setNotFound(true);
         // 입력값 유지 + 전체 선택해 바로 고쳐 쓸 수 있게
         requestAnimationFrame(() => inputRef.current?.select());
         return;
       }
-      setCode(code);
+      setCode(code, role);
       navigate('/', { replace: true });
     } catch {
       notifyError('연결이 원활하지 않아요', () => void join(code));

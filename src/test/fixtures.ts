@@ -33,6 +33,7 @@ export function makeQuote(
       name,
       amount,
       is_checked: checked,
+      group_name: null,
       sort_order: i,
       memo: null,
       created_at: NOW,

@@ -20,9 +20,9 @@ export function CompareTable({ rows, hints }: { rows: CompareRow[]; hints: strin
       </div>
       <table className="compare-table text-[14px]">
         <colgroup>
-          <col style={{ width: '44%' }} />
-          <col style={{ width: '30%' }} />
-          <col style={{ width: '26%' }} />
+          <col style={{ width: '40%' }} />
+          <col style={{ width: '36%' }} />
+          <col style={{ width: '24%' }} />
         </colgroup>
         <thead>
           <tr className="text-[12px] text-muted-foreground">
@@ -42,7 +42,7 @@ export function CompareTable({ rows, hints }: { rows: CompareRow[]; hints: strin
                   {i === 0 && <span className="badge-status badge-selected shrink-0">최저</span>}
                 </span>
               </th>
-              <td className="money !text-right font-semibold">{formatMoney(r.amounts.total)}</td>
+              <td className="money !text-right font-semibold whitespace-nowrap">{formatMoney(r.amounts.total)}</td>
               <td className="text-[13px]">
                 {r.quote.vat_excluded ? (
                   <>

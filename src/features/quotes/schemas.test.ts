@@ -9,7 +9,7 @@ import { newQuoteForm, QUOTE_MSG, quoteFormSchema, quoteToForm, type QuoteFormVa
 const valid = (over: Partial<QuoteFormValues> = {}): QuoteFormValues => ({
   ...newQuoteForm(false),
   companyName: '한빛도배',
-  items: [{ choice: '실크벽지', customName: '', amount: '2,400,000', isChecked: true, memo: '' }],
+  items: [{ choice: '실크벽지', customName: '', amount: '2,400,000', isChecked: true, memo: '', group: '' }],
   ...over,
 });
 const messages = (v: QuoteFormValues) => {
@@ -34,8 +34,8 @@ describe('견적 폼 검증 (11장)', () => {
       messages(
         valid({
           items: [
-            { choice: '', customName: '', amount: '1', isChecked: true, memo: '' },
-            { choice: CUSTOM_OPTION, customName: ' ', amount: '', isChecked: true, memo: '' },
+            { choice: '', customName: '', amount: '1', isChecked: true, memo: '', group: '' },
+            { choice: CUSTOM_OPTION, customName: ' ', amount: '', isChecked: true, memo: '', group: '' },
           ],
         }),
       ),
@@ -53,13 +53,14 @@ describe('저장 인자·폼 복원', () => {
       valid({
         vatExcluded: true,
         items: [
-          { choice: '실크벽지', customName: '', amount: '2,400,000', isChecked: true, memo: '' },
+          { choice: '실크벽지', customName: '', amount: '2,400,000', isChecked: true, memo: '', group: '' },
           {
             choice: CUSTOM_OPTION,
             customName: ' 거실 포인트 ',
             amount: '150,000',
             isChecked: false,
             memo: '안방',
+            group: '',
           },
         ],
       }),
@@ -72,8 +73,15 @@ describe('저장 인자·폼 복원', () => {
       select_after_save: true,
     });
     expect(args.p_items).toEqual([
-      { name: '실크벽지', amount: 2_400_000, is_checked: true, sort_order: 0, memo: '' },
-      { name: '거실 포인트', amount: 150_000, is_checked: false, sort_order: 1, memo: '안방' },
+      { name: '실크벽지', amount: 2_400_000, is_checked: true, sort_order: 0, memo: '', group_name: null },
+      {
+        name: '거실 포인트',
+        amount: 150_000,
+        is_checked: false,
+        sort_order: 1,
+        memo: '안방',
+        group_name: null,
+      },
     ]);
   });
   it('수정 화면: 목록에 없는 항목명은 "직접 입력"으로 복원', () => {
@@ -82,13 +90,14 @@ describe('저장 인자·폼 복원', () => {
       ['걸레받이 철거(거실)', 80_000, false],
     ]);
     expect(quoteToForm(q, 'wallpaper', true).items).toEqual([
-      { choice: '실크벽지', customName: '', amount: '2,400,000', isChecked: true, memo: '' },
+      { choice: '실크벽지', customName: '', amount: '2,400,000', isChecked: true, memo: '', group: '' },
       {
         choice: CUSTOM_OPTION,
         customName: '걸레받이 철거(거실)',
         amount: '80,000',
         isChecked: false,
         memo: '',
+        group: '',
       },
     ]);
   });

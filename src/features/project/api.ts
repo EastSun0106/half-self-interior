@@ -47,10 +47,13 @@ export async function createProject(
   client: ProjectClient,
   form: ProjectFormOutput,
   schedule: ScheduledProcess[],
+  nickname: string,
 ): Promise<{ projectId: string; shareCode: string }> {
+  // 만든 사람 닉네임 등록 + "견적서 등록" 이력까지 한 트랜잭션(0002)
   const { data, error } = await client.rpc('create_project', {
     p_project: toProjectPayload(form),
     p_processes: toProcessPayload(schedule),
+    p_nickname: nickname.trim(),
   });
   if (error) throw new Error(error.message);
   const row = data?.[0];

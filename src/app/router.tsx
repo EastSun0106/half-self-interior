@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 
-import { AccessGuard } from '@/app/AccessGuard';
+import { AccessGuard, EditGuard } from '@/app/AccessGuard';
 import { AppShell, type RouteHandle } from '@/app/AppShell';
 import { RouteError } from '@/app/RouteError';
 import { JoinPage } from '@/features/access/JoinPage';
@@ -29,16 +29,22 @@ export const routes: RouteObject[] = [
           { path: '/', element: <MainPage />, handle: { wide: true } satisfies RouteHandle },
           { path: '/process/:processId', element: <ProcessDetailPage /> },
           {
-            path: '/process/:processId/quotes/new',
-            element: <QuoteFormPage />,
-            handle: { wide: true } satisfies RouteHandle,
+            // 보기 전용 링크로는 들어갈 수 없는 화면
+            element: <EditGuard />,
+            children: [
+              {
+                path: '/process/:processId/quotes/new',
+                element: <QuoteFormPage />,
+                handle: { wide: true } satisfies RouteHandle,
+              },
+              {
+                path: '/process/:processId/quotes/:quoteId',
+                element: <QuoteFormPage />,
+                handle: { wide: true } satisfies RouteHandle,
+              },
+              { path: '/settings', element: <SettingsPage /> },
+            ],
           },
-          {
-            path: '/process/:processId/quotes/:quoteId',
-            element: <QuoteFormPage />,
-            handle: { wide: true } satisfies RouteHandle,
-          },
-          { path: '/settings', element: <SettingsPage /> },
         ],
       },
       ...(UiPage

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronRight, Copy, Share2 } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { AppBar } from '@/components/app/AppBar';
 import { CardSkeleton } from '@/components/app/CardSkeleton';
@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/app/ConfirmDialog';
 import { OfflineBanner } from '@/components/app/OfflineBanner';
 import { Button } from '@/components/ui/button';
 import { useAccess } from '@/features/access/accessContext';
+import { ViewLinkButton } from '@/features/access/ViewLinkButton';
 import { weekdaysLabel } from '@/features/project/projectLabels';
 import { ProcessEditSheet } from '@/features/project/settings/ProcessEditSheet';
 import { ProjectInfoSheet, WorkdaysSheet } from '@/features/project/settings/ProjectInfoSheet';
@@ -20,8 +21,6 @@ import { notify } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 type Sheet = 'info' | 'processes' | 'workdays' | null;
-/** 메인 더보기 메뉴에서 바로 시트를 열 때 쓰는 라우터 state */
-export type SettingsLocationState = { open?: 'info' | 'processes' };
 
 const ROW = 'flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left';
 
@@ -53,12 +52,9 @@ function NavRow({ label, detail, onClick }: { label: string; detail: string; onC
 /** P7 설정 /settings (5.7) */
 export function SettingsPage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { code, clearCode } = useAccess();
   const { data: project } = useProject();
-  const [sheet, setSheet] = useState<Sheet>(
-    () => (location.state as SettingsLocationState | null)?.open ?? null,
-  );
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const close = (open: boolean) => !open && setSheet(null);
 
@@ -85,7 +81,7 @@ export function SettingsPage() {
       <OfflineBanner />
       <main className="space-y-6 px-4 pt-4 pb-10">
         <Group title="견적서">
-          <NavRow label="기본 정보 수정" detail={infoDetail} onClick={() => setSheet('info')} />
+          <NavRow label="기본 정보" detail={infoDetail} onClick={() => setSheet('info')} />
           <NavRow
             label="공정 편집"
             detail={`${project.project_processes.length}개 공정 · 직접 입력 ${customCount}개`}
@@ -132,6 +128,13 @@ export function SettingsPage() {
                 공유
               </Button>
             </span>
+          </div>
+          <div className={ROW}>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-medium">보기 전용 링크</span>
+              <span className="block text-[13px] text-muted-foreground">제3자는 보기만 할 수 있어요</span>
+            </span>
+            <ViewLinkButton className="h-9 shrink-0 px-3" />
           </div>
           <div className={cn(ROW, 'opacity-60')} aria-disabled="true">
             <span className="min-w-0">

@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import { Providers } from '@/app/providers';
 import { routes } from '@/app/router';
 import type { ProjectDetail } from '@/features/project/api';
+import { NICKNAMES_KEY } from '@/features/access/storage';
 import type { ProjectClient } from '@/features/access/supabase';
 
 export type FakeRpc = ReturnType<typeof vi.fn>;
@@ -18,7 +19,16 @@ export type FakeBackend = {
   quoteUpdatedAt?: string | null;
   /** from(table).update/delete 등 쓰기 호출 기록 */
   writes?: (...args: unknown[]) => void;
+  /** 이 기기에 저장된 닉네임(테스트 코드 전부에 미리 저장). null이면 저장하지 않아 닉네임 화면이 뜬다 */
+  nickname?: string | null;
+  /** from(table).insert 결과 오류(예: 닉네임 중복 23505) */
+  insertError?: { code: string; message: string } | null;
+  /** change_logs 조회 결과 */
+  changeLogs?: unknown[];
 };
+
+/** 테스트에서 쓰는 공유코드들: 기본으로 닉네임을 저장해 닉네임 화면을 건너뛴다 */
+const TEST_CODES = ['NP23UUWZ', 'AAAA2222', 'ABCD2345', 'BBBB3333', 'HOME2027', 'ZZZZ9999'];
 
 function fakeQuery(backend: FakeBackend, table: string) {
   const resolveProject = () => {
@@ -46,8 +56,20 @@ function fakeQuery(backend: FakeBackend, table: string) {
           : { updated_at: backend.quoteUpdatedAt ?? '2026-12-09T00:00:00.000Z' },
       error: null,
     });
+  let inserting = false;
+  chain.insert = (...args: unknown[]) => {
+    backend.writes?.(table, 'insert', ...args);
+    inserting = true;
+    return chain;
+  };
   chain.then = (onFulfilled: (v: unknown) => unknown) =>
-    Promise.resolve({ data: null, error: null }).then(onFulfilled);
+    Promise.resolve(
+      inserting
+        ? { data: null, error: backend.insertError ?? null }
+        : table === 'change_logs'
+          ? { data: backend.changeLogs ?? [], error: null }
+          : { data: null, error: null },
+    ).then(onFulfilled);
   return chain;
 }
 
@@ -66,6 +88,13 @@ export function createFakeClientFactory(backend: FakeBackend) {
 
 export function renderApp(path: string, rpcOrBackend: FakeRpc | FakeBackend = {}) {
   const backend: FakeBackend = typeof rpcOrBackend === 'function' ? { rpc: rpcOrBackend } : rpcOrBackend;
+  const nickname = backend.nickname === undefined ? '테스터' : backend.nickname;
+  if (nickname) {
+    window.localStorage.setItem(
+      NICKNAMES_KEY,
+      JSON.stringify(Object.fromEntries(TEST_CODES.map((c) => [c, nickname]))),
+    );
+  }
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const { factory, headers } = createFakeClientFactory(backend);
   const utils = render(

@@ -1,5 +1,6 @@
 // 공유코드 로컬 저장소(4장): 현재 코드(iq.activeCode)와 최근 견적서 목록(iq.recent, 최대 5개)
 import { isValidCode, normalizeCode } from '@/lib/shareCode';
+import type { AccessRole } from '@/types/database';
 
 export const ACTIVE_CODE_KEY = 'iq.activeCode';
 export const RECENT_KEY = 'iq.recent';
@@ -93,4 +94,46 @@ export function removeRecent(code: string): RecentProject[] {
   const next = getRecent().filter((r) => r.code !== normalized);
   write(RECENT_KEY, JSON.stringify(next));
   return next;
+}
+
+// ---------------------------------------------------------------------
+// 코드별 권한·닉네임(이 기기): iq.roles = { 코드: 'edit' | 'view' }, iq.nicknames = { 코드: 닉네임 }
+// 권한 표시는 화면용이고, 실제 쓰기 차단은 서버(RLS)가 한다
+// ---------------------------------------------------------------------
+export const ROLES_KEY = 'iq.roles';
+export const NICKNAMES_KEY = 'iq.nicknames';
+
+function readMap(key: string): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(read(key) ?? '{}');
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter(
+        (e): e is [string, string] => typeof e[1] === 'string',
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function writeMapEntry(key: string, code: string, value: string) {
+  write(key, JSON.stringify({ ...readMap(key), [normalizeCode(code)]: value }));
+}
+
+/** 저장된 권한. 0002 이전에 저장된 코드는 모두 수정 코드였으므로 기본값 edit */
+export function getRole(code: string): AccessRole {
+  return readMap(ROLES_KEY)[normalizeCode(code)] === 'view' ? 'view' : 'edit';
+}
+
+export function setRole(code: string, role: AccessRole) {
+  writeMapEntry(ROLES_KEY, code, role);
+}
+
+export function getNickname(code: string): string | null {
+  return readMap(NICKNAMES_KEY)[normalizeCode(code)] ?? null;
+}
+
+export function setNickname(code: string, nickname: string) {
+  writeMapEntry(NICKNAMES_KEY, code, nickname);
 }
