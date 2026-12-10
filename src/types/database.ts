@@ -113,6 +113,27 @@ export type QuoteFileRow = {
 
 export type QuoteFileMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
 
+/** 시공 사진 시점 */
+export type PhotoPhase = 'before' | 'during' | 'after';
+
+/** 공정별 시공 사진(0004). data·thumb는 base64, created_at = 올린 날짜 */
+export type ProcessPhotoRow = {
+  id: string;
+  project_id: string;
+  process_id: string;
+  phase: PhotoPhase;
+  place: string;
+  memo: string | null;
+  mime: Exclude<QuoteFileMime, 'application/pdf'>;
+  size: number;
+  width: number | null;
+  height: number | null;
+  thumb: string | null;
+  data: string;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type ChangeAction = '등록' | '수정' | '삭제';
 
 export type ChangeLogRow = {
@@ -176,6 +197,10 @@ export type Database = {
           QuoteFileRow,
           'id' | 'width' | 'height' | 'pages' | 'memo' | 'thumb' | 'created_by' | 'created_at'
         >
+      >;
+      process_photos: Table<
+        ProcessPhotoRow,
+        Optional<ProcessPhotoRow, 'id' | 'memo' | 'width' | 'height' | 'thumb' | 'created_by' | 'created_at'>
       >;
       project_members: Table<ProjectMemberRow, Optional<ProjectMemberRow, 'id' | 'created_at'>>;
       change_logs: Table<

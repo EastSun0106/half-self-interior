@@ -7,6 +7,7 @@ import { RouteError } from '@/app/RouteError';
 import { JoinPage } from '@/features/access/JoinPage';
 import { StartPage } from '@/features/access/StartPage';
 import { MainPage } from '@/features/main/MainPage';
+import { AlbumPage } from '@/features/photos/AlbumPage';
 import { NewProjectPage } from '@/features/project/NewProjectPage';
 import { SettingsPage } from '@/features/project/SettingsPage';
 import { ProcessDetailPage } from '@/features/quotes/ProcessDetailPage';
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <MainPage />, handle: { wide: true } satisfies RouteHandle },
           { path: '/process/:processId', element: <ProcessDetailPage /> },
+          { path: '/album', element: <AlbumPage /> },
           {
             // 보기 전용 링크로는 들어갈 수 없는 화면
             element: <EditGuard />,

@@ -165,7 +165,7 @@ export function NewProjectPage() {
                 }}
                 maxLength={NICKNAME_MAX}
                 autoComplete="nickname"
-                placeholder="예: 엄마, 동일"
+                placeholder="예: 엄마, 아빠"
               />
             )}
           </Field>

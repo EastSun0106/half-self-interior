@@ -27,6 +27,8 @@ export type FakeBackend = {
   changeLogs?: unknown[];
   /** quote_files 행(썸네일·원본 조회 결과) */
   fileRows?: { id: string; thumb: string | null; data: string }[];
+  /** process_photos 행(썸네일·원본 조회 결과) */
+  photoRows?: { id: string; thumb: string | null; data: string }[];
 };
 
 /** 테스트에서 쓰는 공유코드들: 기본으로 닉네임을 저장해 닉네임 화면을 건너뛴다 */
@@ -58,8 +60,16 @@ function fakeQuery(backend: FakeBackend, table: string) {
   };
   chain.single = () =>
     Promise.resolve(
-      table === 'quote_files'
-        ? { data: { data: backend.fileRows?.find((r) => r.id === eqValue)?.data ?? '' }, error: null }
+      table === 'quote_files' || table === 'process_photos'
+        ? {
+            data: {
+              data:
+                (table === 'quote_files' ? backend.fileRows : backend.photoRows)?.find(
+                  (r) => r.id === eqValue,
+                )?.data ?? '',
+            },
+            error: null,
+          }
         : resolveProject(),
     );
   chain.maybeSingle = () =>
@@ -82,8 +92,13 @@ function fakeQuery(backend: FakeBackend, table: string) {
         ? { data: null, error: backend.insertError ?? null }
         : table === 'change_logs'
           ? { data: backend.changeLogs ?? [], error: null }
-          : table === 'quote_files'
-            ? { data: (backend.fileRows ?? []).map(({ id, thumb }) => ({ id, thumb })), error: null }
+          : table === 'quote_files' || table === 'process_photos'
+            ? {
+                data: ((table === 'quote_files' ? backend.fileRows : backend.photoRows) ?? []).map(
+                  ({ id, thumb }) => ({ id, thumb }),
+                ),
+                error: null,
+              }
             : { data: null, error: null },
     ).then(onFulfilled);
   return chain;

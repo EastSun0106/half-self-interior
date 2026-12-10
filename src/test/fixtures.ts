@@ -67,6 +67,7 @@ export function makeProcess(
     created_at: NOW,
     updated_at: NOW,
     quotes: [],
+    process_photos: [],
     ...over,
   };
 }

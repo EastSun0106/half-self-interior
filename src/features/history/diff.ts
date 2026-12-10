@@ -178,6 +178,62 @@ export function filesChanged(
   ];
 }
 
+// ---------------------------------------------------------------------
+// 시공 사진
+// ---------------------------------------------------------------------
+
+const PHOTO_PHASE: Record<string, string> = { before: '공사 전', during: '공사 중', after: '공사 후' };
+const photoTarget = (processName: string, place: string) => `${processName} · ${place}`;
+
+/** 사진 올림: 한 번에 올린 묶음을 한 줄로 */
+export function photosAdded(
+  processName: string,
+  place: string,
+  phase: string,
+  count: number,
+  memo: string | null,
+): ChangeEntry[] {
+  return [
+    {
+      menu: '시공 사진',
+      action: '등록',
+      target: photoTarget(processName, place),
+      field: '사진',
+      newValue: `${PHOTO_PHASE[phase]} ${count}장${memo ? ` (${memo})` : ''}`,
+    },
+  ];
+}
+
+/** 사진 정보(시점·장소·메모) 수정 */
+export function photoEdited(
+  processName: string,
+  before: { phase: string; place: string; memo: string | null },
+  after: { phase: string; place: string; memo: string | null },
+): ChangeEntry[] {
+  const base = { menu: '시공 사진', target: photoTarget(processName, before.place) };
+  return [
+    ...changed(base, '시점', PHOTO_PHASE[before.phase], PHOTO_PHASE[after.phase]),
+    ...changed(base, '장소', before.place, after.place),
+    ...changed(base, '메모', text(before.memo), text(after.memo)),
+  ];
+}
+
+/** 사진 삭제 */
+export function photoDeleted(
+  processName: string,
+  photo: { phase: string; place: string; created_at: string },
+) {
+  return [
+    {
+      menu: '시공 사진',
+      action: '삭제' as const,
+      target: photoTarget(processName, photo.place),
+      field: '사진',
+      oldValue: `${PHOTO_PHASE[photo.phase]} 사진 (${dateText(photo.created_at.slice(0, 10))} 올림)`,
+    },
+  ];
+}
+
 /** 메인 표시 견적 선택·해제 */
 export function quoteSelected(process: ProcessDetail, quoteId: string | null): ChangeEntry[] {
   const name = (id: string | null) => process.quotes.find((q) => q.id === id)?.company_name ?? EMPTY;

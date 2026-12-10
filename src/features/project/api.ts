@@ -2,6 +2,7 @@
 import type { ProjectClient } from '@/features/access/supabase';
 import type { ProjectFormInput, ProjectFormOutput } from '@/features/project/schemas';
 import { FILE_META_COLUMNS, type QuoteFileMeta } from '@/features/files/api';
+import { PHOTO_META_COLUMNS, type PhotoMeta } from '@/features/photos/api';
 import { effectiveHolidays } from '@/features/timeline/koreanHolidays';
 import { isCatalogKey, type CatalogKey, type FinishOrder } from '@/features/timeline/catalog';
 import {
@@ -75,7 +76,7 @@ export async function createProject(
 // ---------------------------------------------------------------------
 
 export type QuoteDetail = QuoteRow & { quote_items: QuoteItemRow[]; quote_files: QuoteFileMeta[] };
-export type ProcessDetail = ProjectProcessRow & { quotes: QuoteDetail[] };
+export type ProcessDetail = ProjectProcessRow & { quotes: QuoteDetail[]; process_photos: PhotoMeta[] };
 export type ProjectDetail = ProjectRow & { project_processes: ProcessDetail[] };
 
 /** 공유코드가 무효(견적서 0건, PGRST116) */
@@ -86,7 +87,7 @@ export class InvalidCodeError extends Error {
   }
 }
 
-export const PROJECT_SELECT = `*, project_processes(*, quotes!quotes_process_fk(*, quote_items(*), quote_files(${FILE_META_COLUMNS})))`;
+export const PROJECT_SELECT = `*, project_processes(*, quotes!quotes_process_fk(*, quote_items(*), quote_files(${FILE_META_COLUMNS})), process_photos(${PHOTO_META_COLUMNS}))`;
 
 export async function fetchProject(client: ProjectClient): Promise<ProjectDetail> {
   const { data, error } = await client.from('projects').select(PROJECT_SELECT).single();
@@ -97,6 +98,7 @@ export async function fetchProject(client: ProjectClient): Promise<ProjectDetail
   const project = data as unknown as ProjectDetail;
   // 항목 순서를 고정해 둔다(화면·비교에서 같은 순서)
   for (const p of project.project_processes) {
+    p.process_photos = [...(p.process_photos ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
     for (const q of p.quotes) {
       q.quote_items.sort((a, b) => a.sort_order - b.sort_order);
       q.quote_files = [...(q.quote_files ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));

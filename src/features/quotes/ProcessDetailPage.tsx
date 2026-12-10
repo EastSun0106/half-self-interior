@@ -26,6 +26,7 @@ import { deleteProcess, updateProcessMemo, updateProcessStatus } from '@/feature
 import type { ProcessProgress } from '@/types/database';
 import { projectQueryKey, useProject } from '@/features/project/useProject';
 import type { ProcessDetailLocationState } from '@/features/main/ContractorsDialog';
+import { ProcessPhotos } from '@/features/photos/ProcessPhotos';
 import { CompareTable } from '@/features/quotes/CompareTable';
 import { compareRows, vatHints } from '@/features/quotes/compare';
 import { QuoteCard } from '@/features/quotes/QuoteCard';
@@ -222,6 +223,8 @@ export function ProcessDetailPage() {
             {rows.length >= 2 && <CompareTable rows={rows} hints={hints} />}
           </>
         )}
+
+        <ProcessPhotos project={project} process={process} />
       </main>
 
       {canEdit && quotes.length > 0 && (

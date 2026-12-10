@@ -101,6 +101,7 @@ export function MainPage() {
       <DropdownMenuContent align="end" className="min-w-48">
         <DropdownMenuItem onSelect={() => setInfoOpen(true)}>기본 정보 보기</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setContractorsOpen(true)}>계약업체 정보 보기</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/album')}>현장 앨범</DropdownMenuItem>
         {canEdit && (
           <>
             <DropdownMenuItem onSelect={() => setProcessesOpen(true)}>공정 편집</DropdownMenuItem>
