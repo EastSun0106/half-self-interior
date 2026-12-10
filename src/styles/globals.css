@@ -168,14 +168,14 @@
 /* ---------- 4. 눌림·호버 모션 (짧고 약하게, 동작 줄이기 설정이면 끈다) ---------- */
 /* press: 버튼·칩·썸네일처럼 작은 것 — 누르면 살짝 줄어든다 */
 @utility press {
-  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   &:active:not(:disabled) { transform: scale(0.96); transition-duration: 80ms; }
 }
 /* press-row: 목록 한 줄처럼 넓은 것 — 배경이 짙어지고 아주 조금만 줄어든다 */
 @utility press-row {
-  transition-property: background-color, transform;
+  transition-property: background-color, transform, filter;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   &:active:not(:disabled) { transform: scale(0.99); background-color: var(--accent); transition-duration: 80ms; }
@@ -189,6 +189,13 @@
     &:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(0 0 0 / 0.08); }
   }
   &:active { transform: translateY(0) scale(0.99); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); transition-duration: 80ms; }
+}
+/* 터치 기기(마우스 없음): 호버가 없으니 눌림을 조금 더 확실하게 — 더 줄고 살짝 어두워진다 */
+@media (hover: none) {
+  html { -webkit-tap-highlight-color: transparent; } /* iOS 기본 회색 탭 표시 대신 위 효과를 쓴다 */
+  .press:active:not(:disabled) { transform: scale(0.94); filter: brightness(0.92); }
+  .press-row:active:not(:disabled) { transform: scale(0.985); filter: brightness(0.97); }
+  .lift:active { transform: scale(0.98); background-color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .press, .press-row, .lift { transition-duration: 0ms !important; }
