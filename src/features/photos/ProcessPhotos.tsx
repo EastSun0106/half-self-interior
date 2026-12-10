@@ -135,7 +135,7 @@ export function ProcessPhotos({ project, process }: { project: ProjectDetail; pr
                                 type="button"
                                 disabled={full}
                                 onClick={() => setUpload({ phase, place: pair.place })}
-                                className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-dashed border-input bg-card text-[13px] font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                className="press flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-dashed border-input bg-card text-[13px] font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               >
                                 <Plus className="size-5" aria-hidden />
                                 {PHASE_LABELS[phase]} 사진 추가

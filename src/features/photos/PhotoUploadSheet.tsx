@@ -174,7 +174,7 @@ function UploadForm({
               type="button"
               disabled={busy || room <= 0}
               onClick={() => inputRef.current?.click()}
-              className="grid size-20 place-items-center rounded-lg border-[1.5px] border-dashed border-input bg-card text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              className="press grid size-20 place-items-center rounded-lg border-[1.5px] border-dashed border-input bg-card text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               aria-label="사진 고르기"
             >
               {busy ? (

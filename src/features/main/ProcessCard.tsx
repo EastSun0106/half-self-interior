@@ -31,10 +31,7 @@ export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
   return (
     <Card
       id={`process-card-${process.id}`}
-      className={cn(
-        'relative scroll-mt-20 transition-shadow hover:bg-accent/30',
-        highlighted && 'ring-2 ring-primary',
-      )}
+      className={cn('lift relative scroll-mt-20 hover:bg-accent/30', highlighted && 'ring-2 ring-primary')}
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-[17px] font-semibold">

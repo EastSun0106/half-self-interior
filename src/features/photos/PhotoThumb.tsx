@@ -55,7 +55,7 @@ export function PhotoThumb({
       onClick={onOpen}
       aria-label={label}
       className={cn(
-        'relative block aspect-square w-full overflow-hidden rounded-lg border bg-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'press relative block aspect-square w-full overflow-hidden rounded-lg border bg-secondary outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring',
         className,
       )}
     >

@@ -130,7 +130,7 @@ export function MiniGantt({
                   <button
                     type="button"
                     className={cn(
-                      'gantt-bar',
+                      'gantt-bar press hover:brightness-110',
                       b.kind === 'confirmed' ? 'gantt-bar-confirmed' : 'gantt-bar-default',
                     )}
                     style={{ left: b.left, width: b.width }}

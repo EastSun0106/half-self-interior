@@ -54,7 +54,7 @@ export function ExtraInfoSection({
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex min-h-14 w-full items-center gap-2 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="press-row flex min-h-14 w-full items-center gap-2 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="shrink-0 text-[15px] font-semibold">추가 정보(선택)</span>
           <span className="min-w-0 flex-1 truncate text-right text-[13px] text-muted-foreground">

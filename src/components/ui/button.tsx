@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 // 버튼 변형: 명세 5.0 컴포넌트 레시피(primary·outline·destructive·icon·FAB)
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center whitespace-nowrap press outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -18,7 +18,7 @@ const buttonVariants = cva(
         destructive:
           'h-11 gap-1.5 rounded-md bg-destructive px-4 text-[15px] font-semibold text-destructive-foreground hover:bg-destructive/90',
         icon: 'size-11 rounded-md hover:bg-accent',
-        fab: 'h-14 gap-1.5 rounded-full bg-primary px-5 text-[16px] font-semibold text-primary-foreground shadow-lg hover:bg-primary/90',
+        fab: 'h-14 gap-1.5 rounded-full bg-primary px-5 text-[16px] font-semibold text-primary-foreground shadow-lg hover:bg-primary/90 hover:shadow-xl',
         text: 'h-9 rounded-md px-2 text-[14px] font-medium text-primary hover:bg-accent',
       },
     },

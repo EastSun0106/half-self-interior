@@ -39,7 +39,7 @@ function NavRow({ label, detail, onClick }: { label: string; detail: string; onC
     <button
       type="button"
       onClick={onClick}
-      className={cn(ROW, 'outline-none hover:bg-accent/40 focus-visible:bg-accent')}
+      className={cn(ROW, 'press-row outline-none hover:bg-accent/40 focus-visible:bg-accent')}
     >
       <span className="min-w-0">
         <span className="block text-[15px] font-medium">{label}</span>
@@ -156,7 +156,7 @@ export function SettingsPage() {
             onClick={() => setLeaveOpen(true)}
             className={cn(
               ROW,
-              'text-[15px] font-medium text-destructive outline-none hover:bg-accent/40 focus-visible:bg-accent',
+              'press-row text-[15px] font-medium text-destructive outline-none hover:bg-accent/40 focus-visible:bg-accent',
             )}
           >
             이 기기에서 나가기

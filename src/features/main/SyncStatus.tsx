@@ -40,7 +40,7 @@ export function SyncStatus({
           type="button"
           onClick={onShare}
           aria-label={`공유코드 ${formatCode(code)}, 공유하기`}
-          className="money inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-[13px] font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="money press inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-[13px] font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Link2 className="size-3.5" aria-hidden />
           {formatCode(code)}

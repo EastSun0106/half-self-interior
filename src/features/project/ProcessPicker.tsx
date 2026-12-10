@@ -120,7 +120,7 @@ export function ProcessPicker({
           type="button"
           onClick={() => setSheetOpen(true)}
           className={cn(
-            'flex w-full flex-wrap gap-2 rounded-xl border border-dashed border-input p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'press-row flex w-full flex-wrap gap-2 rounded-xl border border-dashed hover:bg-accent/30 border-input p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
             error && 'border-destructive',
           )}
         >

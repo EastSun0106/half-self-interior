@@ -58,7 +58,7 @@ export function ThumbGrid({
             disabled={!onOpen}
             aria-label={`${item.name} 열기`}
             className={cn(
-              'relative block aspect-square w-full overflow-hidden rounded-lg border bg-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'press relative block aspect-square w-full overflow-hidden rounded-lg border bg-secondary outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring',
               !onOpen && 'cursor-default',
             )}
           >

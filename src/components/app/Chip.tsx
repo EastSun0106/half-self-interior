@@ -25,7 +25,7 @@ export function Chip({
   ...props
 }: ChipProps) {
   const base = cn(
-    'inline-flex h-9 items-center rounded-full border border-input bg-card text-[14px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'inline-flex h-9 items-center rounded-full border border-input bg-card text-[14px] press outline-none focus-visible:ring-2 focus-visible:ring-ring',
     pressed && 'border-primary bg-accent font-semibold text-accent-foreground',
   );
 
@@ -41,7 +41,7 @@ export function Chip({
           type="button"
           aria-label={removeLabel ?? '삭제'}
           onClick={onRemove}
-          className="ml-1 inline-flex size-7 items-center justify-center rounded-full hover:bg-accent"
+          className="press ml-1 inline-flex size-7 items-center justify-center rounded-full hover:bg-accent"
         >
           <X className="size-4" aria-hidden />
         </button>

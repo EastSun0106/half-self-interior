@@ -164,3 +164,33 @@
   .item-row[data-checked="false"] .select,
   .item-row[data-checked="false"] .item-amount { @apply text-muted-foreground line-through decoration-1; }
 }
+
+/* ---------- 4. 눌림·호버 모션 (짧고 약하게, 동작 줄이기 설정이면 끈다) ---------- */
+/* press: 버튼·칩·썸네일처럼 작은 것 — 누르면 살짝 줄어든다 */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  &:active:not(:disabled) { transform: scale(0.96); transition-duration: 80ms; }
+}
+/* press-row: 목록 한 줄처럼 넓은 것 — 배경이 짙어지고 아주 조금만 줄어든다 */
+@utility press-row {
+  transition-property: background-color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  &:active:not(:disabled) { transform: scale(0.99); background-color: var(--accent); transition-duration: 80ms; }
+}
+/* lift: 누를 수 있는 카드 — 마우스를 올리면 살짝 떠오르고, 누르면 내려앉는다 */
+@utility lift {
+  transition-property: box-shadow, transform, background-color, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  @media (hover: hover) {
+    &:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(0 0 0 / 0.08); }
+  }
+  &:active { transform: translateY(0) scale(0.99); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); transition-duration: 80ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .press, .press-row, .lift { transition-duration: 0ms !important; }
+  .press:active, .press-row:active, .lift:hover, .lift:active { transform: none !important; }
+}

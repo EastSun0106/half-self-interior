@@ -70,7 +70,7 @@ function DesktopRow({ item, onOpen, onRemove, disabled }: RowProps) {
         type="button"
         disabled={disabled}
         onClick={() => onOpen(item.code)}
-        className="flex min-h-14 flex-1 items-center px-4 py-3 text-left hover:bg-accent disabled:opacity-50"
+        className="press-row flex min-h-14 flex-1 items-center px-4 py-3 text-left hover:bg-accent disabled:opacity-50"
       >
         <RowText item={item} />
       </button>

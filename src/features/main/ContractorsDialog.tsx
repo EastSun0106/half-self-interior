@@ -56,7 +56,7 @@ export function ContractorsDialog({ open, onOpenChange, views }: ContractorsDial
               {contracted.map((v) => {
                 const q = v.selected!;
                 return (
-                  <li key={v.process.id} className="relative py-3 hover:bg-accent/30">
+                  <li key={v.process.id} className="press-row relative py-3 hover:bg-accent/30">
                     <div className="flex items-center justify-between gap-2">
                       <p className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
                         <span className="truncate font-medium">{v.process.name}</span>
