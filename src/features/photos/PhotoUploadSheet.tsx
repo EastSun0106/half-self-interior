@@ -163,7 +163,7 @@ function UploadForm({
                 type="button"
                 aria-label={`${f.name} 빼기`}
                 onClick={() => setFiles((list) => list.filter((x) => x.key !== f.key))}
-                className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full border bg-card shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="press absolute -top-2 -right-2 grid size-7 place-items-center rounded-full border bg-card shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="size-4" aria-hidden />
               </button>

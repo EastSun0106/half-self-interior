@@ -50,7 +50,7 @@ export function SyncStatus({
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-8 rounded-md px-1 text-[13px] font-medium text-destructive hover:underline"
+          className="press min-h-8 rounded-md px-1 text-[13px] font-medium text-destructive hover:underline"
         >
           동기화 실패 · 다시 시도
         </button>

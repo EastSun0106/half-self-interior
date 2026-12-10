@@ -128,7 +128,7 @@ function SwipeRow({ item, onOpen, onRemove, disabled }: RowProps) {
         onBlur={() => setOffset(0)}
         aria-label={`${formatCode(item.code)} 목록에서 삭제`}
         className={cn(
-          'absolute inset-y-0 right-0 flex items-center justify-center bg-destructive text-[15px] font-semibold text-destructive-foreground',
+          'absolute inset-y-0 right-0 flex items-center justify-center bg-destructive active:brightness-90 text-[15px] font-semibold text-destructive-foreground',
           offset === 0 && !dragging && 'opacity-0',
         )}
         style={{ width: DELETE_WIDTH }}
@@ -148,7 +148,7 @@ function SwipeRow({ item, onOpen, onRemove, disabled }: RowProps) {
           else onOpen(item.code);
         }}
         className={cn(
-          'relative flex min-h-14 w-full touch-pan-y items-center gap-2 bg-card px-4 py-3 text-left disabled:opacity-50',
+          'relative flex min-h-14 w-full touch-pan-y items-center gap-2 bg-card px-4 py-3 text-left hover:bg-accent/40 active:bg-accent disabled:opacity-50',
           !dragging && 'transition-transform duration-200',
         )}
         style={{ transform: `translateX(${offset}px)` }}

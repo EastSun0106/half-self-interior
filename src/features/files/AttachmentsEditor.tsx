@@ -159,7 +159,7 @@ export function AttachmentsEditor({
                 onClick={r.onOpen}
                 disabled={!r.onOpen}
                 aria-label={`${r.name} 열기`}
-                className="relative size-16 shrink-0 overflow-hidden rounded-lg border bg-secondary outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+                className="press relative size-16 shrink-0 overflow-hidden rounded-lg border bg-secondary outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
               >
                 {r.thumb ? (
                   <img src={dataUrl('image/jpeg', r.thumb)} alt="" className="size-full object-cover" />

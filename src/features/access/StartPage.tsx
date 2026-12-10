@@ -147,7 +147,7 @@ export function StartPage() {
           aria-labelledby="new-project-title"
           aria-describedby="new-project-desc"
         >
-          <Card className="flex h-full items-center gap-3 hover:bg-accent/50">
+          <Card className="lift flex h-full items-center gap-3 hover:bg-accent/50">
             <span className="min-w-0 flex-1">
               <span id="new-project-title" className="block text-[17px] font-semibold">
                 새 견적서 만들기

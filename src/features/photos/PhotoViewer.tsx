@@ -167,7 +167,7 @@ function NavButton({
       disabled={disabled}
       aria-label={side === 'left' ? '이전 사진' : '다음 사진'}
       className={cn(
-        'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-0',
+        'press absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70 outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-0',
         side === 'left' ? 'left-2' : 'right-2',
       )}
     >
