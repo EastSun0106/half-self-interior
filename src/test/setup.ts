@@ -35,3 +35,6 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 }
+
+// jsdom에는 window.scrollTo가 없다(ScrollRestoration이 호출)
+window.scrollTo = (() => {}) as typeof window.scrollTo;

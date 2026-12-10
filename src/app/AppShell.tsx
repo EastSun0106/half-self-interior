@@ -1,4 +1,4 @@
-import { Outlet, useMatches } from 'react-router';
+import { Outlet, ScrollRestoration, useMatches } from 'react-router';
 
 import { cn } from '@/lib/utils';
 
@@ -14,6 +14,8 @@ export function AppShell() {
       <div className={cn('mx-auto w-full max-w-[720px]', wide && 'lg:max-w-[1120px]')}>
         <Outlet />
       </div>
+      {/* 새 화면은 맨 위에서 시작, 뒤로 가기는 보던 위치로 복원 */}
+      <ScrollRestoration />
     </div>
   );
 }
