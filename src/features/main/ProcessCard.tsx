@@ -1,8 +1,9 @@
-import { CalendarDays, ChevronRight, Phone, Plus } from 'lucide-react';
+import { CalendarDays, ChevronRight, Plus, TriangleAlert } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 
 import { useAccess } from '@/features/access/accessContext';
 
+import { CallButton } from '@/components/app/CallButton';
 import { Card } from '@/components/app/Card';
 import { ScheduleTag } from '@/components/app/ScheduleTag';
 import { ProgressTag } from '@/components/app/ProgressTag';
@@ -10,16 +11,23 @@ import { StatusBadge } from '@/components/app/StatusBadge';
 import { VatTag } from '@/components/app/VatTag';
 import { Button } from '@/components/ui/button';
 import type { ProcessView } from '@/features/main/summary';
+import type { ScheduleWarning } from '@/features/timeline/warnings';
 import { parseDate } from '@/lib/dates';
-import { formatDateRange, formatMoney, formatNumber, telHref } from '@/lib/format';
+import { formatDateRange, formatMoney, formatNumber } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
-type ProcessCardProps = { view: ProcessView };
+type ProcessCardProps = {
+  view: ProcessView;
+  /** 이 공정의 일정 경고(숨긴 것 제외) */
+  warnings?: readonly ScheduleWarning[];
+  onHideWarning?: (id: string) => void;
+};
 
 /**
  * 공정 카드(5.4): 제목 줄(공정명 + 상태 배지) → 본문(업체·연락처·일정) → 금액 줄.
  * 카드 전체가 공정 상세 링크(제목 링크를 카드 전체로 늘림). 전화·견적 등록 버튼은 위에 떠서 따로 눌린다.
  */
-export function ProcessCard({ view }: ProcessCardProps) {
+export function ProcessCard({ view, warnings, onHideWarning }: ProcessCardProps) {
   const navigate = useNavigate();
   const { canEdit } = useAccess();
   const { process, status, quoteCount, selected, amounts, schedule } = view;
@@ -49,24 +57,18 @@ export function ProcessCard({ view }: ProcessCardProps) {
 
       <div className="mt-2 space-y-1 text-[14px]">
         {selected ? (
-          <>
-            <p className="truncate font-medium">
-              {selected.company_name}
-              {selected.worker_name && (
-                <span className="text-muted-foreground"> · {selected.worker_name}</span>
-              )}
-            </p>
-            {selected.phone && (
-              <a
-                href={telHref(selected.phone)}
-                className="relative z-10 inline-flex min-h-7 items-center gap-1.5 text-primary hover:underline"
-                aria-label={`${selected.company_name}에 전화 ${selected.phone}`}
-              >
-                <Phone className="size-3.5" aria-hidden />
-                <span className="money">{selected.phone}</span>
-              </a>
-            )}
-          </>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">
+                {selected.company_name}
+                {selected.worker_name && (
+                  <span className="text-muted-foreground"> · {selected.worker_name}</span>
+                )}
+              </p>
+              {selected.phone && <p className="money text-muted-foreground">{selected.phone}</p>}
+            </div>
+            {selected.phone && <CallButton phone={selected.phone} name={selected.company_name} />}
+          </div>
         ) : (
           status === 'pending' && <p className="text-muted-foreground">업체 미선정</p>
         )}
@@ -77,6 +79,29 @@ export function ProcessCard({ view }: ProcessCardProps) {
           </span>
           <ScheduleTag kind={schedule.kind} />
         </p>
+        {warnings?.map((w) => (
+          <div
+            key={w.id}
+            role="note"
+            className={cn(
+              'flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px]',
+              w.kind === 'order' ? 'bg-destructive/10 text-destructive' : 'bg-warning text-warning-foreground',
+            )}
+          >
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1">{w.message}</span>
+            {onHideWarning && (
+              <button
+                type="button"
+                className="relative z-10 -my-1 shrink-0 rounded px-1.5 py-1 text-[12px] font-semibold underline-offset-2 hover:underline"
+                onClick={() => onHideWarning(w.id)}
+                aria-label={`경고 숨기기: ${w.message}`}
+              >
+                숨기기
+              </button>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="mt-3 border-t pt-3">

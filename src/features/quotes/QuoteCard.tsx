@@ -1,5 +1,6 @@
-import { CalendarDays, MoreVertical, Paperclip, Phone } from 'lucide-react';
+import { CalendarDays, MoreVertical, Paperclip } from 'lucide-react';
 
+import { CallButton } from '@/components/app/CallButton';
 import { Card } from '@/components/app/Card';
 import { VatTag } from '@/components/app/VatTag';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import {
 import { quoteAmounts } from '@/features/main/summary';
 import type { QuoteDetail } from '@/features/project/api';
 import { parseDate } from '@/lib/dates';
-import { formatDateRange, formatMoney, formatNumber, formatShortDate, telHref } from '@/lib/format';
+import { formatDateRange, formatMoney, formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type QuoteCardProps = {
@@ -82,20 +83,14 @@ export function QuoteCard({
 
       <div className="mt-1 space-y-1 text-[14px]">
         {(quote.worker_name || quote.phone) && (
-          <p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground">
-            {quote.worker_name && <span>{quote.worker_name}</span>}
-            {quote.worker_name && quote.phone && <span aria-hidden>·</span>}
-            {quote.phone && (
-              <a
-                href={telHref(quote.phone)}
-                className="inline-flex min-h-7 items-center gap-1 text-primary hover:underline"
-                aria-label={`${quote.company_name}에 전화 ${quote.phone}`}
-              >
-                <Phone className="size-3.5" aria-hidden />
-                <span className="money">{quote.phone}</span>
-              </a>
-            )}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-muted-foreground">
+              {quote.worker_name && <span>{quote.worker_name}</span>}
+              {quote.worker_name && quote.phone && <span aria-hidden>·</span>}
+              {quote.phone && <span className="money">{quote.phone}</span>}
+            </p>
+            {quote.phone && <CallButton phone={quote.phone} name={quote.company_name} />}
+          </div>
         )}
         <p className="flex items-center gap-1.5">
           <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden />

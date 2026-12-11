@@ -1,11 +1,12 @@
-import { ChevronRight, Phone, Users } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
+import { CallButton } from '@/components/app/CallButton';
 import { EmptyState } from '@/components/app/EmptyState';
 import { ProgressTag } from '@/components/app/ProgressTag';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { ProcessView } from '@/features/main/summary';
-import { formatMoney, telHref } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 
 type ContractorsDialogProps = {
   open: boolean;
@@ -79,20 +80,16 @@ export function ContractorsDialog({ open, onOpenChange, views }: ContractorsDial
                         <p className="flex flex-wrap items-center gap-x-1.5 text-[14px]">
                           <span className="text-muted-foreground">{q.worker_name ?? '시공자 미입력'}</span>
                           {q.phone ? (
-                            <a
-                              href={telHref(q.phone)}
-                              className="relative z-10 inline-flex min-h-9 items-center gap-1 text-primary hover:underline"
-                              aria-label={`${q.company_name}에 전화 ${q.phone}`}
-                            >
-                              <Phone className="size-3.5" aria-hidden />
-                              <span className="money">{q.phone}</span>
-                            </a>
+                            <span className="money text-muted-foreground">· {q.phone}</span>
                           ) : (
                             <span className="text-muted-foreground">· 연락처 미입력</span>
                           )}
                         </p>
                       </div>
-                      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                      <div className="flex shrink-0 items-center gap-1">
+                        {q.phone && <CallButton phone={q.phone} name={q.company_name} />}
+                        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                      </div>
                     </div>
                   </li>
                 );

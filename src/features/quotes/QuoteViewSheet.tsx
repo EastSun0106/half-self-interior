@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Phone } from 'lucide-react';
+import { Check } from 'lucide-react';
 
+import { CallButton } from '@/components/app/CallButton';
 import { ResponsiveSheet } from '@/components/app/ResponsiveSheet';
 import { VatTag } from '@/components/app/VatTag';
 import { FileViewer } from '@/features/files/FileViewer';
@@ -8,7 +9,7 @@ import { ThumbGrid, useSavedThumbs } from '@/features/files/FileThumbs';
 import { quoteAmounts } from '@/features/main/summary';
 import type { QuoteDetail } from '@/features/project/api';
 import { parseDate } from '@/lib/dates';
-import { formatDateRange, formatMoney, formatNumber, formatShortDate, telHref } from '@/lib/format';
+import { formatDateRange, formatMoney, formatNumber, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type QuoteViewSheetProps = {
@@ -60,13 +61,10 @@ function QuoteView({ quote }: { quote: QuoteDetail }) {
     [
       '연락처',
       quote.phone ? (
-        <a
-          href={telHref(quote.phone)}
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          <Phone className="size-3.5" aria-hidden />
+        <span className="inline-flex items-center gap-2">
           {quote.phone}
-        </a>
+          <CallButton phone={quote.phone} name={quote.company_name} className="-my-1.5" />
+        </span>
       ) : (
         '미입력'
       ),

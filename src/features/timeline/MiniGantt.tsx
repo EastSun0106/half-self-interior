@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, TriangleAlert } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useIsDesktop } from '@/hooks/useMediaQuery';
@@ -12,6 +12,10 @@ export type GanttRow = {
   end: DateString;
   /** 확정 일정은 진한 막대, 표준·일부 추정은 빗금 막대 */
   kind: 'confirmed' | 'default';
+  /** 일정 경고: order(순서, 빨강) · overlap(겹침, 노랑). 순서 경고가 있으면 order */
+  warn?: 'order' | 'overlap' | null;
+  /** 말풍선에 보여 줄 경고 문구 */
+  warnings?: readonly string[];
 };
 
 type MiniGanttProps = {
@@ -162,7 +166,7 @@ export function MiniGantt({
             />
           )}
           {layout.bars.map((b) => {
-            const label = `${b.name} ${rangeText(b.s, b.e)}${b.kind === 'default' ? ' (표준)' : ''}`;
+            const label = `${b.name} ${rangeText(b.s, b.e)}${b.kind === 'default' ? ' (표준)' : ''}${b.warnings?.length ? ` · 경고 ${b.warnings.length}건` : ''}`;
             return (
               <div key={b.id} className="gantt-row">
                 {onBarClick ? (
@@ -172,6 +176,7 @@ export function MiniGantt({
                       'gantt-bar press hover:brightness-110',
                       tip?.id === b.id && 'ring-2 ring-foreground ring-offset-1',
                       b.kind === 'confirmed' ? 'gantt-bar-confirmed' : 'gantt-bar-default',
+                      b.warn && `gantt-bar-warn-${b.warn}`,
                     )}
                     style={{ left: b.left, width: b.width }}
                     aria-label={label}
@@ -185,10 +190,18 @@ export function MiniGantt({
                     className={cn(
                       'gantt-bar',
                       b.kind === 'confirmed' ? 'gantt-bar-confirmed' : 'gantt-bar-default',
+                      b.warn && `gantt-bar-warn-${b.warn}`,
                     )}
                     style={{ left: b.left, width: b.width }}
                     aria-label={label}
                     title={label}
+                  />
+                )}
+                {b.warn && (
+                  <TriangleAlert
+                    className={cn('gantt-warn-icon', b.warn === 'order' ? 'text-destructive' : 'text-warning-foreground')}
+                    style={{ left: b.left + b.width + 3 }}
+                    aria-hidden
                   />
                 )}
               </div>
@@ -207,6 +220,11 @@ export function MiniGantt({
             {tipBar.name} · {tipBar.kind === 'default' ? '표준 일정' : '확정 일정'}
           </span>
           <strong className="gantt-tip-date">{rangeText(tipBar.s, tipBar.e)}</strong>
+          {tipBar.warnings?.map((w) => (
+            <span key={w} className={cn('gantt-tip-warn', tipBar.warn === 'order' ? 'text-[#FCA5A5]' : 'text-[#FDE68A]')}>
+              ⚠ {w}
+            </span>
+          ))}
           <button
             type="button"
             className="gantt-tip-go press"

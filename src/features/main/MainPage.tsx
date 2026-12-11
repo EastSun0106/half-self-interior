@@ -39,11 +39,17 @@ import { buildProcessViews, sortByAmountDesc, summarize } from '@/features/main/
 import { SummaryCard } from '@/features/main/SummaryCard';
 import { SyncStatus } from '@/features/main/SyncStatus';
 import { TimelineCard } from '@/features/main/TimelineCard';
+import { TodayCard } from '@/features/main/TodayCard';
+import { buildToday } from '@/features/main/today';
 import type { ProjectDetail } from '@/features/project/api';
 import { ProcessEditSheet } from '@/features/project/settings/ProcessEditSheet';
 import { ProjectInfoSheet } from '@/features/project/settings/ProjectInfoSheet';
 import { useProject } from '@/features/project/useProject';
 import { effectiveHolidays } from '@/features/timeline/koreanHolidays';
+import { useHiddenWarnings } from '@/features/timeline/useHiddenWarnings';
+import { computeWarnings, groupWarnings } from '@/features/timeline/warnings';
+import { createWorkCalendar } from '@/features/timeline/workCalendar';
+import { today as todayFn } from '@/lib/dates';
 
 /** AppBar 제목: "아파트명 · 평형(타입)", 아파트명이 없으면 "우리집 견적서" */
 function titleOf(p: ProjectDetail) {
@@ -84,6 +90,43 @@ export function MainPage() {
   const project = query.data;
   const views = useMemo(() => (project ? buildProcessViews(project) : []), [project]);
   const summary = useMemo(() => (project ? summarize(views, project) : null), [views, project]);
+  // 일정 경고(순서·겹침). 숨긴 경고는 이 기기에만 저장
+  const { hidden, hide, showAll } = useHiddenWarnings(code);
+  const allWarnings = useMemo(
+    () =>
+      project
+        ? computeWarnings(
+            views.map((v) => ({
+              id: v.process.id,
+              key: v.process.key,
+              name: v.process.name,
+              predKeys: v.process.pred_keys,
+              lagDays: v.process.lag_days,
+              start: v.schedule.start,
+              end: v.schedule.end,
+              kind: v.schedule.kind,
+            })),
+            project.finish_order,
+          )
+        : [],
+    [views, project],
+  );
+  const warnings = useMemo(() => groupWarnings(allWarnings.filter((w) => !hidden.has(w.id))), [allWarnings, hidden]);
+  const hiddenCount = allWarnings.filter((w) => hidden.has(w.id)).length;
+  // 오늘 할 일
+  const now = todayFn();
+  const todayModel = useMemo(
+    () =>
+      project
+        ? buildToday(
+            views,
+            createWorkCalendar(project.non_working_weekdays, effectiveHolidays(project.holidays, project.public_holidays)),
+            now,
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 날짜가 바뀌는 경우는 다시 열 때 반영
+    [views, project],
+  );
   // 공정 카드는 금액 높은 순, 공정표는 일정순
   const cardViews = useMemo(() => sortByAmountDesc(views), [views]);
 
@@ -191,18 +234,27 @@ export function MainPage() {
               onRetry={() => void query.refetch()}
               readOnly={!canEdit}
             />
+            <TodayCard model={todayModel} now={now} />
             <SummaryCard ref={summaryRef} summary={summary!} />
             <TimelineCard
               views={views}
               nonWorkingWeekdays={project.non_working_weekdays}
               holidays={effectiveHolidays(project.holidays, project.public_holidays)}
               onBarClick={openProcess}
+              warnings={warnings}
+              hiddenCount={hiddenCount}
+              onShowHidden={showAll}
             />
           </div>
 
           <section aria-label="공정 목록" className="mt-3 space-y-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
             {cardViews.map((view) => (
-              <ProcessCard key={view.process.id} view={view} />
+              <ProcessCard
+                key={view.process.id}
+                view={view}
+                warnings={warnings.get(view.process.id)}
+                onHideWarning={hide}
+              />
             ))}
           </section>
 
