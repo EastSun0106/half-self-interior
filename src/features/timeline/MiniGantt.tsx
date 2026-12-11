@@ -215,7 +215,7 @@ export function MiniGantt({
               setTip(null);
             }}
           >
-            공정 카드로 이동
+            공정 상세 보기
             <ChevronRight className="size-3.5" aria-hidden />
           </button>
         </div>

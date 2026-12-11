@@ -79,7 +79,6 @@ export function MainPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [contractorsOpen, setContractorsOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const [highlighted, setHighlighted] = useState<string | null>(null);
   const [summaryRef, summaryInView] = useInView<HTMLDivElement>();
 
   const project = query.data;
@@ -88,16 +87,8 @@ export function MainPage() {
   // 공정 카드는 금액 높은 순, 공정표는 일정순
   const cardViews = useMemo(() => sortByAmountDesc(views), [views]);
 
-  // 간트 막대를 누르면 해당 공정 카드로 스크롤하고 1초간 강조
-  useEffect(() => {
-    if (!highlighted) return;
-    const timer = window.setTimeout(() => setHighlighted(null), 1000);
-    return () => window.clearTimeout(timer);
-  }, [highlighted]);
-  const focusProcess = (id: string) => {
-    document.getElementById(`process-card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setHighlighted(id);
-  };
+  // 간트 말풍선의 "공정 상세 보기": 해당 공정 화면으로 들어간다
+  const openProcess = (id: string) => navigate(`/process/${id}`);
 
   const leave = () => {
     clearCode();
@@ -205,13 +196,13 @@ export function MainPage() {
               views={views}
               nonWorkingWeekdays={project.non_working_weekdays}
               holidays={effectiveHolidays(project.holidays, project.public_holidays)}
-              onBarClick={focusProcess}
+              onBarClick={openProcess}
             />
           </div>
 
           <section aria-label="공정 목록" className="mt-3 space-y-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
             {cardViews.map((view) => (
-              <ProcessCard key={view.process.id} view={view} highlighted={highlighted === view.process.id} />
+              <ProcessCard key={view.process.id} view={view} />
             ))}
           </section>
 

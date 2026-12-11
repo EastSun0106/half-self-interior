@@ -12,15 +12,14 @@ import { Button } from '@/components/ui/button';
 import type { ProcessView } from '@/features/main/summary';
 import { parseDate } from '@/lib/dates';
 import { formatDateRange, formatMoney, formatNumber, telHref } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
-type ProcessCardProps = { view: ProcessView; highlighted?: boolean };
+type ProcessCardProps = { view: ProcessView };
 
 /**
  * 공정 카드(5.4): 제목 줄(공정명 + 상태 배지) → 본문(업체·연락처·일정) → 금액 줄.
  * 카드 전체가 공정 상세 링크(제목 링크를 카드 전체로 늘림). 전화·견적 등록 버튼은 위에 떠서 따로 눌린다.
  */
-export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
+export function ProcessCard({ view }: ProcessCardProps) {
   const navigate = useNavigate();
   const { canEdit } = useAccess();
   const { process, status, quoteCount, selected, amounts, schedule } = view;
@@ -31,7 +30,7 @@ export function ProcessCard({ view, highlighted = false }: ProcessCardProps) {
   return (
     <Card
       id={`process-card-${process.id}`}
-      className={cn('lift relative scroll-mt-20 hover:bg-accent/30', highlighted && 'ring-2 ring-primary')}
+      className="lift relative scroll-mt-20 hover:bg-accent/30"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-[17px] font-semibold">
