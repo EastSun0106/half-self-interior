@@ -1,8 +1,8 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { WEEKDAY_LABELS, addDays, diffDays, parseDate, toDateString, today as todayFn, type DateString } from '@/lib/dates';
-import { formatDateRange } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export type GanttRow = {
@@ -24,6 +24,14 @@ type MiniGanttProps = {
   className?: string;
 };
 
+/** "12/11(금)" — 막대 일정 표기는 연도를 붙이지 않는다 */
+const md = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAY_LABELS[d.getDay()]})`;
+const rangeText = (s: Date, e: Date) => (diffDays(s, e) === 0 ? md(s) : `${md(s)} ~ ${md(e)}`);
+
+/** 누른 막대의 일정 말풍선 위치(간트 영역 기준 px) */
+type Tip = { id: string; cx: number; x: number; y: number; below: boolean };
+const TIP_HALF = 100;
+
 /**
  * 미니 간트(5.4): 외부 차트 라이브러리 없이 .gantt* 클래스(6.4)로 그린다.
  * 하루 폭 16px(1024px 이상 24px), 작업 불가일 음영, 오늘 선. 가로 스크롤 초기 위치는 오늘(착공 전이면 착공일).
@@ -39,6 +47,8 @@ export function MiniGantt({
   const isDesktop = useIsDesktop();
   const dayWidth = isDesktop ? 24 : 16;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
   const now = today ?? todayFn();
 
   const layout = useMemo(() => {
@@ -85,11 +95,40 @@ export function MiniGantt({
     el.scrollLeft = todayIndex > 0 && todayIndex < layout.days ? Math.max(0, (todayIndex - 2) * dayWidth) : 0;
   }, [layout, todayIndex, dayWidth]);
 
+  // 말풍선: 바깥을 누르거나 Esc, 가로 스크롤 시 닫는다
+  useEffect(() => {
+    if (!tip) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!t?.closest('.gantt-tip, .gantt-bar')) setTip(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setTip(null);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [tip]);
+
   if (!layout) return null;
+  const tipBar = tip ? layout.bars.find((b) => b.id === tip.id) : undefined;
+
+  const openTip = (id: string, el: HTMLElement) => {
+    if (tip?.id === id) return setTip(null);
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const w = wrap.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2 - w.left;
+    const below = r.top - w.top < 84;
+    const x = Math.max(TIP_HALF, Math.min(cx, w.width - TIP_HALF));
+    setTip({ id, cx, x, y: below ? r.bottom - w.top + 8 : r.top - w.top - 8, below });
+  };
   const width = layout.days * dayWidth;
 
   return (
-    <div className={cn('gantt', className)}>
+    <div ref={wrapRef} className={cn('gantt relative', className)}>
       <div className="gantt-labels" aria-hidden>
         {layout.bars.map((b) => (
           <div key={b.id} className="gantt-label">
@@ -97,7 +136,7 @@ export function MiniGantt({
           </div>
         ))}
       </div>
-      <div ref={scrollRef} className="gantt-scroll">
+      <div ref={scrollRef} className="gantt-scroll" onScroll={() => setTip(null)}>
         <div className="gantt-canvas" style={{ width }}>
           <div className="gantt-head" aria-hidden>
             {layout.ticks.map((t) => (
@@ -123,7 +162,7 @@ export function MiniGantt({
             />
           )}
           {layout.bars.map((b) => {
-            const label = `${b.name} ${formatDateRange(b.s, b.e, now)}${b.kind === 'default' ? ' (표준)' : ''}`;
+            const label = `${b.name} ${rangeText(b.s, b.e)}${b.kind === 'default' ? ' (표준)' : ''}`;
             return (
               <div key={b.id} className="gantt-row">
                 {onBarClick ? (
@@ -131,12 +170,14 @@ export function MiniGantt({
                     type="button"
                     className={cn(
                       'gantt-bar press hover:brightness-110',
+                      tip?.id === b.id && 'ring-2 ring-foreground ring-offset-1',
                       b.kind === 'confirmed' ? 'gantt-bar-confirmed' : 'gantt-bar-default',
                     )}
                     style={{ left: b.left, width: b.width }}
                     aria-label={label}
                     title={label}
-                    onClick={() => onBarClick(b.id)}
+                    aria-expanded={tip?.id === b.id}
+                    onClick={(e) => openTip(b.id, e.currentTarget)}
                   />
                 ) : (
                   <div
@@ -155,6 +196,30 @@ export function MiniGantt({
           })}
         </div>
       </div>
+      {tip && tipBar && onBarClick && (
+        <div
+          role="group"
+          aria-label={`${tipBar.name} 일정`}
+          className={cn('gantt-tip', tip.below && 'gantt-tip-below')}
+          style={{ left: tip.x, top: tip.y, ['--arrow' as string]: `${tip.cx - tip.x}px` }}
+        >
+          <span className="gantt-tip-name">
+            {tipBar.name} · {tipBar.kind === 'default' ? '표준 일정' : '확정 일정'}
+          </span>
+          <strong className="gantt-tip-date">{rangeText(tipBar.s, tipBar.e)}</strong>
+          <button
+            type="button"
+            className="gantt-tip-go press"
+            onClick={() => {
+              onBarClick(tipBar.id);
+              setTip(null);
+            }}
+          >
+            공정 카드로 이동
+            <ChevronRight className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

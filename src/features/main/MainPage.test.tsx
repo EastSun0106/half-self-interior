@@ -103,10 +103,14 @@ describe('P4 메인 (M4)', () => {
     expect(router.state.location.pathname).toBe('/process/proc-plumbing');
   });
 
-  it('간트 막대를 누르면 해당 카드를 강조한다', async () => {
+  it('간트 막대를 누르면 일정이 뜨고, "공정 카드로 이동"을 누르면 해당 카드를 강조한다', async () => {
     const user = userEvent.setup();
     renderApp('/', { project: vectorProject() });
     await user.click(await screen.findByRole('button', { name: /^설비 .*\(표준\)$/ }));
+    const tip = await screen.findByRole('group', { name: '설비 일정' });
+    expect(tip).toHaveTextContent(/3\/10\(수\) ~ 3\/12\(금\)/);
+    await user.click(within(tip).getByRole('button', { name: /공정 카드로 이동/ }));
+    expect(screen.queryByRole('group', { name: '설비 일정' })).toBeNull();
     expect(await card('설비')).toHaveClass('ring-2');
   });
 
