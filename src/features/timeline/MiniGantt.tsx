@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useIsDesktop } from '@/hooks/useMediaQuery';
-import { addDays, diffDays, parseDate, toDateString, today as todayFn, type DateString } from '@/lib/dates';
+import { WEEKDAY_LABELS, addDays, diffDays, parseDate, toDateString, today as todayFn, type DateString } from '@/lib/dates';
 import { formatDateRange } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -58,10 +58,10 @@ export function MiniGantt({
       const d = addDays(rangeStart, i);
       if (off.has(d.getDay()) || hol.has(toDateString(d))) offdays.push(i);
       // 첫날과 매주 월요일에 날짜 눈금
-      if (i === 0 || d.getDay() === 1) ticks.push({ index: i, label: `${d.getMonth() + 1}/${d.getDate()}` });
+      if (i === 0 || d.getDay() === 1) ticks.push({ index: i, label: `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAY_LABELS[d.getDay()]})` });
     }
-    // 눈금 글자가 겹치지 않게 2일 미만 간격의 눈금은 뺀다(첫 눈금 우선)
-    const visibleTicks = ticks.filter((t, i) => i === 0 || t.index - ticks[0].index >= 2);
+    // 눈금 글자(요일 포함)가 겹치지 않게 4일 미만 간격의 눈금은 뺀다(첫 눈금 우선)
+    const visibleTicks = ticks.filter((t, i) => i === 0 || t.index - ticks[0].index >= 4);
 
     return {
       rangeStart,
