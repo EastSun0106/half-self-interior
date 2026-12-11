@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, MoreVertical, RefreshCw } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Building2,
+  Eye,
+  History,
+  Images,
+  Info,
+  ListChecks,
+  LogOut,
+  MoreVertical,
+  RefreshCw,
+  Settings,
+  Share2,
+} from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 import { AppBar } from '@/components/app/AppBar';
@@ -99,21 +112,45 @@ export function MainPage() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuItem onSelect={() => setInfoOpen(true)}>기본 정보 보기</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setContractorsOpen(true)}>계약업체 정보 보기</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => navigate('/album')}>현장 앨범</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setInfoOpen(true)}>
+          <Info aria-hidden />
+          기본 정보 보기
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setContractorsOpen(true)}>
+          <Building2 aria-hidden />
+          계약업체 정보 보기
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/album')}>
+          <Images aria-hidden />
+          현장 앨범
+        </DropdownMenuItem>
         {canEdit && (
           <>
-            <DropdownMenuItem onSelect={() => setProcessesOpen(true)}>공정 편집</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>수정이력</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setShareOpen(true)}>공유</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate('/settings')}>설정</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setProcessesOpen(true)}>
+              <ListChecks aria-hidden />
+              공정 편집
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
+              <History aria-hidden />
+              수정이력
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShareOpen(true)}>
+              <Share2 aria-hidden />
+              공유
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/settings')}>
+              <Settings aria-hidden />
+              설정
+            </DropdownMenuItem>
           </>
         )}
-        <DropdownMenuItem onSelect={() => navigate('/start')}>다른 견적서로 전환</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate('/start')}>
+          <ArrowLeftRight aria-hidden />
+          다른 견적서로 전환
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => setLeaveOpen(true)}>
-          이 기기에서 나가기
+          <LogOut aria-hidden />이 기기에서 나가기
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
