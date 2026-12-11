@@ -4,7 +4,7 @@ import { Card } from '@/components/app/Card';
 import { Money } from '@/components/app/Money';
 import type { MainSummary } from '@/features/main/summary';
 import { parseDate } from '@/lib/dates';
-import { formatDateRange, formatManwon, formatMoney } from '@/lib/format';
+import { formatShortDate, formatManwon, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** 요약 카드(5.4 2번): 총액 + 부가세 안내 + 업체 선정·예산·공사 기간·입주 여유 */
@@ -68,7 +68,11 @@ export const SummaryCard = forwardRef<HTMLDivElement, { summary: MainSummary }>(
         {start && end && (
           <div>
             <dt className="text-[12px] text-muted-foreground">공사 기간</dt>
-            <dd className="money font-semibold">{formatDateRange(start, end)}</dd>
+            <dd className="money font-semibold">
+              {/* 종료일이 중간에서 끊기지 않게: 모자라면 "~ 종료일" 전체가 다음 줄로 */}
+              <span className="inline-block whitespace-nowrap">{formatShortDate(start)}</span>{' '}
+              <span className="inline-block whitespace-nowrap">~ {formatShortDate(end)}</span>
+            </dd>
           </div>
         )}
         {summary.moveInSlack !== null && (
