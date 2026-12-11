@@ -93,6 +93,22 @@ describe('P4 메인 (M4)', () => {
     expect(names).toEqual(['도배', '철거', '설비', '입주청소']);
   });
 
+  it('공정 목록: 제목·선정 수, 일정순으로 바꾸면 공정표 순서(이 기기에 기억)', async () => {
+    const user = userEvent.setup();
+    renderApp('/', { project: vectorProject() });
+    const list = await screen.findByRole('region', { name: '공정 목록' });
+    expect(within(list).getByRole('heading', { level: 2 })).toHaveTextContent('공정 목록 4');
+    expect(within(list).getByText('선정 2/4')).toBeInTheDocument();
+    await user.click(within(list).getByRole('button', { name: '정렬: 금액순' }));
+    await user.click(await screen.findByRole('menuitem', { name: /일정순/ }));
+    const names = within(list)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(names).toEqual(['철거', '설비', '도배', '입주청소']);
+    expect(window.localStorage.getItem('iq.processSort')).toBe('schedule');
+    window.localStorage.removeItem('iq.processSort');
+  });
+
   it('카드를 누르면 공정 상세로, [견적 등록]은 바로 견적 등록으로', async () => {
     const user = userEvent.setup();
     const { router } = renderApp('/', { project: vectorProject() });

@@ -34,8 +34,8 @@ import { useAccess } from '@/features/access/accessContext';
 import { ShareSheet } from '@/features/access/ShareSheet';
 import { HistoryDialog } from '@/features/history/HistoryDialog';
 import { ContractorsDialog } from '@/features/main/ContractorsDialog';
-import { ProcessCard } from '@/features/main/ProcessCard';
-import { buildProcessViews, sortByAmountDesc, summarize } from '@/features/main/summary';
+import { buildProcessViews, summarize } from '@/features/main/summary';
+import { ProcessListSection } from '@/features/main/ProcessListSection';
 import { SummaryCard } from '@/features/main/SummaryCard';
 import { SyncStatus } from '@/features/main/SyncStatus';
 import { TimelineCard } from '@/features/main/TimelineCard';
@@ -127,8 +127,6 @@ export function MainPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 날짜가 바뀌는 경우는 다시 열 때 반영
     [views, project],
   );
-  // 공정 카드는 금액 높은 순, 공정표는 일정순
-  const cardViews = useMemo(() => sortByAmountDesc(views), [views]);
 
   // 간트 말풍선의 "공정 상세 보기": 해당 공정 화면으로 들어간다
   const openProcess = (id: string) => navigate(`/process/${id}`);
@@ -247,16 +245,7 @@ export function MainPage() {
             />
           </div>
 
-          <section aria-label="공정 목록" className="mt-3 space-y-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
-            {cardViews.map((view) => (
-              <ProcessCard
-                key={view.process.id}
-                view={view}
-                warnings={warnings.get(view.process.id)}
-                onHideWarning={hide}
-              />
-            ))}
-          </section>
+          <ProcessListSection views={views} warnings={warnings} onHideWarning={hide} />
 
           <BottomBarSpacer className="h-24" />
         </main>
