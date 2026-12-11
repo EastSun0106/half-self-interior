@@ -5,16 +5,59 @@ import { cn } from '@/lib/utils';
 import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 
-function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+// Radix 트리거는 손가락/마우스가 닿는 순간(pointerdown) 메뉴를 연다.
+// 모바일에서 스크롤하려고 점 세개 위에 손만 대도 열리는 문제가 있어,
+// 닿는 순간 열기를 막고 '뗄 때(click)' 열도록 열림 상태를 직접 관리한다.
+const MenuToggleContext = React.createContext<(() => void) | null>(null);
+
+function DropdownMenu({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  const [inner, setInner] = React.useState(defaultOpen ?? false);
+  const open = openProp ?? inner;
+  const setOpen = React.useCallback(
+    (v: boolean) => {
+      setInner(v);
+      onOpenChange?.(v);
+    },
+    [onOpenChange],
+  );
+  const toggle = React.useCallback(() => setOpen(!open), [open, setOpen]);
+  return (
+    <MenuToggleContext.Provider value={toggle}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" open={open} onOpenChange={setOpen} {...props} />
+    </MenuToggleContext.Provider>
+  );
 }
 
 function DropdownMenuPortal({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
   return <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
 
-function DropdownMenuTrigger({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
-  return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
+function DropdownMenuTrigger({
+  onPointerDown,
+  onClick,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const toggle = React.useContext(MenuToggleContext);
+  return (
+    <DropdownMenuPrimitive.Trigger
+      data-slot="dropdown-menu-trigger"
+      {...props}
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        // Radix가 닿는 순간 여는 것을 막는다(키보드 열기는 그대로).
+        e.preventDefault();
+      }}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!e.defaultPrevented) toggle?.();
+      }}
+    />
+  );
 }
 
 function DropdownMenuContent({
